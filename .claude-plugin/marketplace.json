@@ -1,12 +1,14 @@
 {
   "name": "nerdygriffin",
   "description": "Mods and plugins for Claude Code by NerdyGriffin.",
-  "owner": { "name": "NerdyGriffin" },
+  "owner": {
+    "name": "NerdyGriffin"
+  },
   "plugins": [
     {
       "name": "smoky-mountain-backdrop",
       "source": "./plugins/smoky-mountain-backdrop",
-      "description": "A cozy pixel-art Tennessee mountain forest backdrop: day from 6AM to 6PM, night otherwise. App colors untouched."
+      "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock, with sunrise and sunset colors. App colors untouched."
     }
   ]
 }

@@ -6,9 +6,9 @@ Mods and plugins for [Claude Code](https://claude.com/claude-code), by NerdyGrif
 
 | Plugin | What it does |
 | --- | --- |
-| [smoky-mountain-backdrop](plugins/smoky-mountain-backdrop/) | A cozy pixel-art Tennessee mountain forest behind the app: day from 6AM to 6PM, night otherwise. App colors untouched. |
+| [smoky-mountain-backdrop](plugins/smoky-mountain-backdrop/) | A cozy pixel-art Tennessee mountain forest behind the app. The sun and moon follow the clock, with sunrise and sunset colors. App colors untouched. |
 
-![The backdrop by day](plugins/smoky-mountain-backdrop/docs/day.png)
+![The backdrop at sunset](plugins/smoky-mountain-backdrop/docs/sunset.png)
 
 ## Install
 

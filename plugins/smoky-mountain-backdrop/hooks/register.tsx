@@ -1,42 +1,64 @@
 import type { Register } from 'claude-code'
 
-import { DAY, NIGHT } from './scene.js'
+import { scene } from './scene.js'
 
-const DAY_SCENE = 'smoky-day'
-const NIGHT_SCENE = 'smoky-night'
+// The sky is redrawn for the clock every ten minutes, on :00, :10, :20 and so on.
+const STEP_MINUTES = 10
+const REFRESH_MS = STEP_MINUTES * 60 * 1000
 
-const SUNRISE_HOUR = 6
-const SUNSET_HOUR = 18
-const REFRESH_MS = 30 * 60 * 1000
+// A scene's name carries its time of day, as smoky-HHMM.
+const NAME = /^smoky-(\d\d)(\d\d)$/
+
+function nameAt(minutes: number): string {
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0')
+  const mm = String(minutes % 60).padStart(2, '0')
+
+  return `smoky-${hh}${mm}`
+}
+
+function describe(minutes: number): string {
+  if (minutes >= 300 && minutes < 450) {
+    return 'A pixel-art Tennessee mountain forest at sunrise: pink and orange sky over misty ridges, pines and a small cabin'
+  }
+  if (minutes >= 450 && minutes < 990) {
+    return 'A pixel-art Tennessee mountain forest by day: misty blue ridges, pines and a small cabin under the sun'
+  }
+  if (minutes >= 990 && minutes < 1140) {
+    return 'A pixel-art Tennessee mountain forest at sunset: pink and orange sky over misty ridges, pines and a small cabin'
+  }
+
+  return 'A pixel-art Tennessee mountain forest at night: dark ridges, pines and a lit cabin under a crescent moon'
+}
 
 export const register: Register = on => {
   let shown: string | undefined
 
   on('session.start', async ($, e, next) => {
-    // Day from 6AM to 6PM by the computer's clock, night otherwise, whatever the
-    // app's own light or dark mode.
+    // The sun and moon follow the computer's clock, whatever the app's own light or
+    // dark mode: sun overhead at 12:00, moon overhead at 00:00.
     const refresh = async () => {
-      const hour = new Date(await $.clock.now()).getHours()
-      const scene = hour >= SUNRISE_HOUR && hour < SUNSET_HOUR ? DAY_SCENE : NIGHT_SCENE
+      const now = new Date(await $.clock.now())
+      const minutes = now.getHours() * 60 + now.getMinutes()
+      const name = nameAt(minutes - (minutes % STEP_MINUTES))
 
-      if (scene === shown) {
+      if (name === shown) {
         return
       }
 
       // Backdrop only: no colors and no mode override, so the app keeps its own
       // theme. Panels stay solid in their own color with no blur: blurring the
       // scene behind every panel is what loads an integrated GPU.
-      const set = await $.theme.set({ backdrop: { scene, glass: { blur: 0, opacity: 1 } } })
+      const set = await $.theme.set({ backdrop: { scene: name, glass: { blur: 0, opacity: 1 } } })
 
-      shown = scene
+      shown = name
 
       if (!set.isDrawn) {
         $.ui.log(`smoky-mountain-backdrop: not drawn here (${set.reason})`)
       }
     }
 
-    // Check on the clock's own half hours (:00 and :30), so the switch lands at
-    // 6:00 sharp; one second of slack keeps a timer that fires early on the right side.
+    // Check on the clock's own ten-minute marks; one second of slack keeps a timer
+    // that fires early on the right side of the mark.
     const schedule = async () => {
       const now = await $.clock.now()
       const wait = REFRESH_MS - (now % REFRESH_MS) + 1000
@@ -58,18 +80,15 @@ export const register: Register = on => {
       return next(e)
     }
 
-    const { Svg } = $.ui.resolve(e)
-    const isNight = e.props.scene === NIGHT_SCENE
+    const match = NAME.exec(String(e.props.scene ?? ''))
 
-    return (
-      <Svg
-        source={isNight ? NIGHT : DAY}
-        alt={
-          isNight
-            ? 'A pixel-art Tennessee mountain forest at night: dark ridges, pines and a lit cabin under a crescent moon'
-            : 'A pixel-art Tennessee mountain forest by day: misty blue ridges, pines and a small cabin under the sun'
-        }
-      />
-    )
+    if (!match) {
+      return next(e)
+    }
+
+    const { Svg } = $.ui.resolve(e)
+    const minutes = Number(match[1]) * 60 + Number(match[2])
+
+    return <Svg source={scene(minutes)} alt={describe(minutes)} />
   })
 }

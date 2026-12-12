@@ -1,8 +1,11 @@
 {
   "name": "smoky-mountain-backdrop",
-  "version": "0.1.0",
-  "description": "A cozy pixel-art Tennessee mountain forest backdrop: day from 6AM to 6PM by the computer's clock, night otherwise. A still scene with no blur, light on integrated GPUs. App colors untouched.",
-  "author": { "name": "NerdyGriffin", "url": "https://github.com/NerdyGriffin" },
+  "version": "0.2.0",
+  "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock: sun overhead at noon, moon overhead at midnight, sunrise and sunset colors at 6:00 and 18:00. Still pictures with no blur, light on integrated GPUs. App colors untouched.",
+  "author": {
+    "name": "NerdyGriffin",
+    "url": "https://github.com/NerdyGriffin"
+  },
   "license": "MIT",
   "repository": "https://github.com/NerdyGriffin/claude-plugins"
 }
