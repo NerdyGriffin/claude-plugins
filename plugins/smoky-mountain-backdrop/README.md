@@ -1,6 +1,6 @@
 # smoky-mountain-backdrop
 
-A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered blue ridges, pines, mist, and a little cabin with smoke from its chimney. The sky follows the clock.
+A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered blue ridges, pines and broadleaf trees, mist, and a little cabin with smoke from its chimney. The sky follows the clock.
 
 | Sunrise (6:00) | Noon (12:00) |
 | --- | --- |
@@ -17,7 +17,7 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 
   ![The eight moon phases](docs/moon-phases.png)
 
-- **Seasons.** The land follows the calendar: blossom and wildflowers in spring, deep green in summer, red and gold hills in autumn, snow on the ground, the roof and the pines in winter. Seasons start on 1 March, June, September and December (northern hemisphere) and blend in over two weeks, one week either side. Sunrise and sunset stay at 6:00 and 18:00 all year.
+- **Seasons.** The land follows the calendar: blossom and wildflowers in spring, deep green in summer, red and gold hills in autumn, snow on the ground, the roof and the pines in winter. The broadleaf trees among the pines leaf out pale green in spring, turn gold, red and orange in autumn, and stand bare with snow on their branches in winter. Seasons start on 1 March, June, September and December (northern hemisphere) and blend in over two weeks, one week either side. Sunrise and sunset stay at 6:00 and 18:00 all year.
 
   ![Spring, summer, autumn and winter](docs/seasons.png)
 
@@ -45,6 +45,7 @@ Everything is in `hooks/`:
   - `TIMELINE` lists which look is reached at which minute of the day; `SUNRISE_MIN` and `SUNSET_MIN` are when the sun and moon trade places.
   - `NIGHT`, `TWILIGHT`, `SUNRISE`, `GOLDEN` and `DAY` hold every color.
   - `SEASON_STARTS` and `BLEND_DAYS` set when each season starts and how long it takes to blend in; `LANDS` and `BARE` hold the seasons' land colors. For the southern hemisphere, shift the seasons in `SEASON_STARTS` by two.
+  - `HARDWOODS` lists the broadleaf trees (position, size and autumn color); `SPOTS` lists the pines.
   - `moonPhase` works out the phase from the date; `moon` draws it. Swap the two sides in `moon` for a southern-hemisphere view.
   - `CABIN` is the cabin's horizontal position, and `ARC` is how far either side of center the sun and moon rise and set.
 
