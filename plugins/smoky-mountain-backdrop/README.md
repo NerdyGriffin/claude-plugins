@@ -23,7 +23,11 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 
   ![Spring, summer, autumn and winter](docs/seasons.png)
 
-- **Placed to stay in view.** The app's sidebars cover the picture's edges and the chat column covers its middle, so the cabin and the rising sun and moon sit about a fifth of the way in from the left, the strip that shows whichever sidebars are open.
+- **Placed to stay in view.** The app's sidebars cover the picture's edges and the chat column covers its middle, so the cabin and the rising sun and moon sit about a fifth of the way into a 16:10 window from the left, the strip that shows whichever sidebars are open.
+- **Wide screens.** The scene is drawn 32:9. A 16:10 window shows its middle, and wider windows show more forest and ridges to each side, up to all of it on a 32:9 screen.
+
+  ![The whole scene at 32:9](docs/wide.png)
+
 - **Sunrise and sunset colors.** The sky, ridges and clouds blend from night through twilight, pink and orange, and golden hour to full day, and back again in the evening. Stars, fireflies and the cabin's lamp fade in as it gets dark.
 - **Updates every minute**, on the minute, by the computer's local time. Each update is one cheap redraw of a still picture.
 - **Keeps the app's colors.** Only the backdrop is set: no color theme and no light/dark override.
@@ -43,7 +47,7 @@ See the [repository README](../../README.md#install) for the shell and desktop a
 Everything is in `hooks/`:
 
 - `register.tsx`: `STEP_MINUTES` sets how often the sky is redrawn. The `glass` setting controls the panels: raise `blur` or lower `opacity` for a frosted look, at a GPU cost.
-- `scene.js`: builds the picture on a 240×150 pixel grid for a time of day.
+- `scene.js`: builds the picture on a 534×150 pixel grid (32:9) for a time of day. `CORE` is the middle stretch a 16:10 window shows, and `OFF` is where it starts.
   - `TIMELINE` lists which look is reached at which minute of the day; `SUNRISE_MIN` and `SUNSET_MIN` are when the sun and moon trade places.
   - `NIGHT`, `TWILIGHT`, `SUNRISE`, `GOLDEN` and `DAY` hold every color.
   - `SEASON_STARTS` and `BLEND_DAYS` set when each season starts and how long it takes to blend in; `LANDS` and `BARE` hold the seasons' land colors. For the southern hemisphere, shift the seasons in `SEASON_STARTS` by two.

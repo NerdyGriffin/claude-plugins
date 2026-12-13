@@ -1,14 +1,21 @@
-// A pixel-art Smoky Mountains scene on a 240 by 150 grid, built once as a string.
+// A pixel-art Smoky Mountains scene on a 534 by 150 grid (32:9), built once as a string.
+// A window shows as much of its width as fits: the middle 240 at 16:10, all of it at 32:9.
 // The land is built once from one seed; the sky, the light, the sun or moon and the
 // season are worked out for a moment. Nothing moves: each picture is still.
 
-const W = 240
+const W = 534
 const H = 150
 
+// The middle 240 columns are what a 16:10 window shows, and where the scene's main
+// parts are laid out: positions in that stretch are written as OFF plus their place in
+// it. Terrain keeps the same roll across the whole width.
+const CORE = 240
+const OFF = (W - CORE) / 2
+
 // The app's sidebars cover the picture's edges and the chat column covers its middle.
-// About a fifth of the way in from the left is the one strip that shows in every
-// layout, so the cabin sits there.
-const CABIN = 48
+// About a fifth of the way into a 16:10 window from the left is the one strip that
+// shows in every layout, so the cabin sits there. Wider windows only give it more room.
+const CABIN = OFF + 48
 
 // How far either side of center the sun and moon rise and set: the same strip on the
 // left, and its mirror on the right.
@@ -30,13 +37,102 @@ function block(x, y, w, h) {
   return `M${x} ${y}h${w}v${h}h${-w}z`
 }
 
+// The same pixels as a path of blocks, written shorter: runs of pixels that overlap
+// from one row to the next are joined into one outline, down its right side and back
+// up its left, and each outline starts relative to the one before. A path that is not
+// all plain blocks comes back as it was.
+function pack(d) {
+  const rows = new Map()
+  let seen = 0
+  for (const m of d.matchAll(/M(-?\d+) (-?\d+)h(\d+)v(\d+)h-\d+z/g)) {
+    seen += m[0].length
+    const x = +m[1]
+    const y = +m[2]
+    for (let r = y; r < y + +m[4]; r++) {
+      let row = rows.get(r)
+      if (!row) {
+        rows.set(r, (row = new Set()))
+      }
+      for (let c = x; c < x + +m[3]; c++) {
+        row.add(c)
+      }
+    }
+  }
+  if (seen !== d.length) {
+    return d
+  }
+  const chains = []
+  let open = []
+  let prevY = null
+  for (const y of [...rows.keys()].sort((a, b) => a - b)) {
+    const xs = [...rows.get(y)].sort((a, b) => a - b)
+    const free = prevY === y - 1 ? open : []
+    const next = []
+    for (let i = 0; i < xs.length; ) {
+      let j = i
+      while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) {
+        j++
+      }
+      const run = [xs[i], xs[j] + 1]
+      i = j + 1
+      const k = free.findIndex(c => c && c.last[0] < run[1] && run[0] < c.last[1])
+      let chain
+      if (k >= 0) {
+        chain = free[k]
+        free[k] = null
+        chain.runs.push(run)
+      } else {
+        chain = { y, runs: [run] }
+        chains.push(chain)
+      }
+      chain.last = run
+      next.push(chain)
+    }
+    open = next
+    prevY = y
+  }
+  let out = ''
+  let px = 0
+  let py = 0
+  chains.forEach((c, i) => {
+    const runs = c.runs
+    const n = runs.length - 1
+    const dy = c.y - py
+    out += i ? `m${runs[0][0] - px}${dy < 0 ? dy : ' ' + dy}` : `M${runs[0][0]} ${c.y}`
+    px = runs[0][0]
+    py = c.y
+    out += `h${runs[0][1] - runs[0][0]}`
+    let v = 0
+    for (let k = 1; k <= n; k++) {
+      v++
+      const dx = runs[k][1] - runs[k - 1][1]
+      if (dx) {
+        out += `v${v}h${dx}`
+        v = 0
+      }
+    }
+    out += `v${v + 1}h${runs[n][0] - runs[n][1]}`
+    v = 0
+    for (let k = n; k >= 1; k--) {
+      v++
+      const dx = runs[k - 1][0] - runs[k][0]
+      if (dx) {
+        out += `v${-v}h${dx}`
+        v = 0
+      }
+    }
+    out += 'z'
+  })
+  return out
+}
+
 // A rolling ridgeline, stepped every two pixels, filled down to the bottom.
 function ridge(base, amp, phase, jag, seed) {
   const rand = rng(seed)
   let d = `M0 ${H}`
   let last = -999
   for (let x = 0; x < W; x += 2) {
-    const t = (x / W) * Math.PI * 2
+    const t = ((x - OFF) / CORE) * Math.PI * 2
     let y =
       base -
       amp *
@@ -107,7 +203,7 @@ export function moonPhase(epochMs) {
 }
 
 function groundY(x) {
-  const t = (x / W) * Math.PI * 2
+  const t = ((x - OFF) / CORE) * Math.PI * 2
   return Math.round(131 + 3 * Math.cos(t) - 1.5 * Math.sin(t * 3 + 1))
 }
 
@@ -304,28 +400,33 @@ for (let i = 0; i < 7; i++) {
 // stars, three tints; kept as points so those behind the moon can be left out
 const STAR_TINTS = ['#ffffff', '#dfe6ff', '#fff2c8']
 const STARS = []
-for (let i = 0; i < 48; i++) {
+for (let i = 0; i < 107; i++) {
   STARS.push([Math.floor(rand() * W), Math.floor(rand() * 64)])
 }
 
 // clouds, scattered afresh on every load
 let FAR = ''
 let NEAR = ''
-for (let i = 0; i < 3; i++) {
+for (let i = 0; i < 7; i++) {
   FAR += cloud(Math.floor(i * 80 + rand() * 56), Math.floor(8 + rand() * 24), 1)
 }
-for (let i = 0; i < 2; i++) {
+for (let i = 0; i < 5; i++) {
   NEAR += cloud(Math.floor(i * 120 + rand() * 70), Math.floor(34 + rand() * 12), rand() < 0.5 ? 2 : 1)
 }
 
-// mist lying in the hollows
-const MIST_A = block(-20, 92, 120, 2) + block(40, 94, 150, 1) + block(150, 91, 110, 2) + block(110, 96, 70, 1)
-const MIST_B = block(-10, 106, 90, 2) + block(60, 108, 130, 2) + block(170, 105, 90, 2) + block(20, 110, 60, 1)
+// mist lying in the hollows: one set of bands, laid three times across the width
+const mist = list =>
+  [-CORE, 0, CORE].map(o => list.map(([x, y, w, h]) => block(x + OFF + o, y, w, h)).join('')).join('')
+const MIST_A = mist([[-20, 92, 120, 2], [40, 94, 150, 1], [150, 91, 110, 2], [110, 96, 70, 1]])
+const MIST_B = mist([[-10, 106, 90, 2], [60, 108, 130, 2], [170, 105, 90, 2], [20, 110, 60, 1]])
 
-// trees, kept to the sides so the middle stays calm
+// pines: in the middle stretch kept to its sides, so the center stays calm, then
+// more out along each wing
 const SPOTS = [
-  [8, 28], [20, 36],
-  [236, 30], [224, 22], [212, 32], [196, 26], [186, 20], [150, 14], [140, 18],
+  [OFF + 8, 28], [OFF + 20, 36],
+  [OFF + 236, 30], [OFF + 224, 22], [OFF + 212, 32], [OFF + 196, 26], [OFF + 186, 20], [OFF + 150, 14], [OFF + 140, 18],
+  [4, 30], [16, 22], [30, 34], [52, 26], [66, 18], [98, 30], [112, 24], [128, 16],
+  [398, 24], [412, 34], [440, 20], [452, 28], [484, 32], [498, 22], [512, 36], [528, 26],
 ]
 let LIT = ''
 let SHADE = ''
@@ -338,6 +439,10 @@ for (const [x, h] of SPOTS) {
   TRUNKS += p.trunk
   SNOW += p.snow
 }
+LIT = pack(LIT)
+SHADE = pack(SHADE)
+TRUNKS = pack(TRUNKS)
+SNOW = pack(SNOW)
 
 // cabin
 const CB = groundY(CABIN) + 1
@@ -353,12 +458,16 @@ for (let i = 1; i <= 4; i++) {
 
 // fireflies down among the trees
 let FLIES = ''
-for (let i = 0; i < 20; i++) {
-  const left = rand() < 0.5
-  const x = Math.floor(left ? 4 + rand() * 86 : 130 + rand() * 106)
+for (let i = 0; i < 45; i++) {
+  // anywhere but the 40 columns at the center
+  let x = Math.floor(rand() * (W - 40))
+  if (x >= OFF + 90) {
+    x += 40
+  }
   const y = Math.floor(98 + rand() * 40)
   FLIES += block(x, y, 1, 1)
 }
+FLIES = pack(FLIES)
 
 // snow on the cabin roof and chimney
 let SNOW_ROOF = ''
@@ -382,17 +491,20 @@ function specks(count, top, depth, tints) {
     const y = Math.floor(top + rand() * depth)
     paths[i % tints.length] += block(x, y, 1, 1)
   }
-  return paths.map((d, i) => `<path fill="${tints[i]}" d="${d}"/>`).join('')
+  return paths.map((d, i) => `<path fill="${tints[i]}" d="${pack(d)}"/>`).join('')
 }
 
-const LEAVES = specks(150, 123, 10, ['#e0a83c', '#c8452c', '#e07b2f', '#8a9a3c', '#f0c850'])
-const BLOSSOM = specks(60, 123, 10, ['#f6c6d8', '#ffffff', '#f0a8c0'])
+const LEAVES = specks(334, 123, 10, ['#e0a83c', '#c8452c', '#e07b2f', '#8a9a3c', '#f0c850'])
+const BLOSSOM = specks(134, 123, 10, ['#f6c6d8', '#ffffff', '#f0a8c0'])
 // wildflowers in the grass, low enough to always be on the ground
-const FLOWERS = specks(45, 137, 6, ['#f4d35e', '#f6c6d8', '#ffffff'])
+const FLOWERS = specks(100, 137, 6, ['#f4d35e', '#f6c6d8', '#ffffff'])
 
 // Broadleaf trees among the pines, taller than the cabin: [x, size, which autumn
 // color]. Built after everything else random, so they do not move the rest about.
-const HARDWOODS = [[31, 9, 0], [71, 9, 1], [91, 7, 2], [121, 8, 0], [165, 10, 1]]
+const HARDWOODS = [
+  [OFF + 31, 9, 0], [OFF + 71, 9, 1], [OFF + 91, 7, 2], [OFF + 121, 8, 0], [OFF + 165, 10, 1],
+  [42, 9, 1], [84, 8, 2], [140, 9, 0], [426, 9, 2], [468, 10, 0], [520, 8, 1],
+]
 let HW_WOOD = ''
 let HW_LIMBS = ''
 let HW_SNOW = ''
@@ -408,6 +520,14 @@ for (const [x, size, kind] of HARDWOODS) {
   HW_LIT[kind] += h.lit
   HW_SHADE[kind] += h.shade
 }
+HW_WOOD = pack(HW_WOOD)
+HW_LIMBS = pack(HW_LIMBS)
+HW_SNOW = pack(HW_SNOW)
+HW_BLOOM = pack(HW_BLOOM)
+for (let kind = 0; kind < 3; kind++) {
+  HW_LIT[kind] = pack(HW_LIT[kind])
+  HW_SHADE[kind] = pack(HW_SHADE[kind])
+}
 // their bark, and their canopy colors by daylight, sunlit then shaded: spring, summer,
 // and three kinds for autumn
 const BARK = [92, 66, 46]
@@ -421,7 +541,7 @@ const LEAF_AUTUMN = [
 
 // Turning leaves on the second ridge too, hazier with the distance. Rows 111 and below
 // are always on it, and the nearest ridge hides what falls lower.
-const LEAVES_FAR = specks(130, 111, 12, ['#d0a060', '#c06a48', '#d88a50', '#9a9a58'])
+const LEAVES_FAR = specks(290, 111, 12, ['#d0a060', '#c06a48', '#d88a50', '#9a9a58'])
 
 const LAND_FAR =
   `<path class="r1" d="${ridge(62, 10, 0.4, 0, 1)}"/>` +
