@@ -2,6 +2,8 @@
 
 A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered blue ridges, pines and broadleaf trees, mist, and a little cabin with smoke from its chimney. The sky follows the clock.
 
+![Four days, one in each season, with the sun and moon crossing the sky](docs/seasons-cycle.gif)
+
 | Sunrise (6:00) | Noon (12:00) |
 | --- | --- |
 | ![Sunrise](docs/sunrise.png) | ![Noon](docs/noon.png) |
