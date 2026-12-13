@@ -31,6 +31,9 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 - **Sunrise and sunset colors.** The sky, ridges and clouds blend from night through twilight, pink and orange, and golden hour to full day, and back again in the evening. Stars, fireflies and the cabin's lamp fade in as it gets dark.
 - **Updates every minute**, on the minute, by the computer's local time. Each update is one cheap redraw of a still picture.
 - **Moves a little each minute.** Nothing is animated between updates, but each minute's picture differs from the last: clouds drift across, the far ones at half the pace; mist slides along the hollows; the stars turn about the sky together with the moon, and a few twinkle fainter; chimney smoke rises; fireflies come and go; the cabin window flickers; snow falls in winter, and a few leaves in autumn or petals in spring drop from the broadleaf trees. Now and then on a dark night there is a shooting star, for one minute.
+
+  ![Fifty minutes in each season, one frame a minute](docs/minute-by-minute.gif)
+
 - **Keeps the app's colors.** Only the backdrop is set: no color theme and no light/dark override.
 - **Light on the GPU.** Each picture is a still vector image, and panels keep their own color at 85% opacity with no blur, so the scene shows through faintly. Frosted, blurred panels over a backdrop are what load an integrated GPU.
 - **A little different each time.** Clouds, stars and fireflies land in new places whenever the mod loads.
