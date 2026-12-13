@@ -8,11 +8,11 @@ const H = 150
 // The app's sidebars cover the picture's edges and the chat column covers its middle.
 // About a fifth of the way in from the left is the one strip that shows in every
 // layout, so the cabin sits there.
-const CABIN = 47
+const CABIN = 48
 
 // How far either side of center the sun and moon rise and set: the same strip on the
 // left, and its mirror on the right.
-const ARC = 73
+const ARC = 80
 
 // A new seed each time the mod loads, so clouds, stars and fireflies land differently.
 const SEED = (Math.floor(Math.random() * 1e9) ^ Date.now()) & 0x7fffffff
