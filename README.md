@@ -28,6 +28,10 @@ claude plugin install smoky-mountain-backdrop --marketplace NerdyGriffin/claude-
 
 In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `NerdyGriffin/claude-plugins`, then **Add plugin**.
 
+## Scenes
+
+[`scenes/smoky-mountain`](scenes/smoky-mountain) is the picture behind smoky-mountain-backdrop as one self-contained file, for showing the same scene in other places, such as a desktop wallpaper.
+
 ## License
 
 [MIT](LICENSE)
