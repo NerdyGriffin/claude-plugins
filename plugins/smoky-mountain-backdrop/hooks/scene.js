@@ -137,19 +137,22 @@ function pack(d) {
   return out
 }
 
+// How high a ridge's rolling line stands at a column.
+function swell(base, amp, phase, x) {
+  const t = ((x - OFF) / CORE) * Math.PI * 2
+  return (
+    base -
+    amp * (0.55 * Math.sin(t * 1.3 + phase) + 0.3 * Math.sin(t * 2.9 + phase * 2.1) + 0.15 * Math.sin(t * 6.1 + phase * 3.3))
+  )
+}
+
 // A rolling ridgeline, stepped every two pixels, filled down to the bottom.
 function ridge(base, amp, phase, jag, seed) {
   const rand = rng(seed)
   let d = `M0 ${H}`
   let last = -999
   for (let x = 0; x < W; x += 2) {
-    const t = ((x - OFF) / CORE) * Math.PI * 2
-    let y =
-      base -
-      amp *
-        (0.55 * Math.sin(t * 1.3 + phase) +
-          0.3 * Math.sin(t * 2.9 + phase * 2.1) +
-          0.15 * Math.sin(t * 6.1 + phase * 3.3))
+    let y = swell(base, amp, phase, x)
     if (jag > 0) {
       y -= rand() * jag
     }
@@ -420,6 +423,36 @@ const TWINKLE = 0.55
 const STARS_OUT = 0.15
 const ARC_TOP = 58
 const ARC_RISE = 44
+// The sun and moon rise from behind the farthest ridge and set behind it. Past either
+// end of the arc a body goes straight down for `SINK_MIN` minutes, by which time it is
+// far enough below the ridge line there that none of it, glow included, still shows.
+const FAR_RIDGE = [62, 10, 0.4]
+const GLOW = 12
+const SINK_MIN = 45
+const sinkAt = column => {
+  let low = 0
+  for (let x = column - GLOW; x <= column + GLOW; x++) {
+    low = Math.max(low, swell(...FAR_RIDGE, x))
+  }
+  return Math.max(4, Math.ceil(low) + GLOW + 1 - ARC_TOP)
+}
+const SINK = [sinkAt(W / 2 - ARC), sinkAt(W / 2 + ARC)]
+// Where a body is `e` minutes after it reaches the left end of the arc: [x, y, how high
+// on the arc from 0 to 1], or nothing while it is out of sight.
+function place(e) {
+  if (e < -SINK_MIN || e > 720 + SINK_MIN) {
+    return null
+  }
+  if (e < 0) {
+    return [W / 2 - ARC, Math.round(ARC_TOP + (SINK[0] * -e) / SINK_MIN), 0]
+  }
+  if (e > 720) {
+    return [W / 2 + ARC, Math.round(ARC_TOP + (SINK[1] * (e - 720)) / SINK_MIN), 0]
+  }
+  const a = (Math.PI * e) / 720
+  return [Math.round(W / 2 - ARC * Math.cos(a)), Math.round(ARC_TOP - ARC_RISE * Math.sin(a)), Math.sin(a)]
+}
+
 const STARS = []
 for (let i = 0; i < 425; i++) {
   STARS.push([STAR_REACH * Math.sqrt(rand()), rand() * Math.PI * 2])
@@ -610,7 +643,7 @@ const LEAF_AUTUMN = [
 const LEAVES_FAR = specks(290, 111, 12, ['#d0a060', '#c06a48', '#d88a50', '#9a9a58'])
 
 // the ridges, farthest first; the near clouds and the mist go between them
-const RIDGE_1 = `<path class="r1" d="${ridge(62, 10, 0.4, 0, 1)}"/>`
+const RIDGE_1 = `<path class="r1" d="${ridge(...FAR_RIDGE, 0, 1)}"/>`
 const RIDGE_23 = `<path class="r2" d="${ridge(74, 12, 2.0, 0, 2)}"/>` + `<path class="r3" d="${ridge(86, 11, 4.1, 0, 3)}"/>`
 const RIDGE_4 = `<path class="r4" d="${ridge(100, 10, 1.1, 2, 4)}"/>`
 const RIDGE_5 = `<path class="r5" d="${ridge(114, 8, 3.0, 3, 5)}"/>`
@@ -835,28 +868,36 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
   css += `.cd{opacity:${cloudOpacity.toFixed(2)}}.mi{opacity:${mistOpacity.toFixed(2)}}`
   css += `.sn{fill:${tone([SNOW_RGB[0] * light[0], SNOW_RGB[1] * light[1], SNOW_RGB[2] * light[2]])}}`
 
-  // The sun from 6:00 to 18:00, the moon from 18:00 to 6:00, on one arc: up from the
-  // left, top center half way through, down to the right.
-  const isSun = m >= SUNRISE_MIN && m < SUNSET_MIN
-  const f = (((m - (isSun ? SUNRISE_MIN : SUNSET_MIN)) + 1440) % 1440) / 720
-  const height = Math.sin(Math.PI * f)
-  const x = Math.round(W / 2 - ARC * Math.cos(Math.PI * f))
-  const y = Math.round(ARC_TOP - ARC_RISE * height)
+  // The sun is on the arc from 6:00 to 18:00 and the moon from 18:00 to 6:00: up from
+  // the left, top center half way through, down to the right. Each comes up from behind
+  // the far ridge before its time and goes down behind it after, so around 6:00 and
+  // 18:00 one is setting on the right while the other rises on the left.
+  const since = start => {
+    const e = (((m - start) % 1440) + 1440) % 1440
+    return e > 1440 - SINK_MIN ? e - 1440 : e
+  }
+  const sunAt = place(since(SUNRISE_MIN))
+  const moonAt = place(since(SUNSET_MIN))
+  // where the moon is, for the stars to keep clear of
+  const x = moonAt ? moonAt[0] : -999
+  const y = moonAt ? moonAt[1] : -999
 
-  let sky
-  if (isSun) {
-    // deep orange at the horizon, pale gold high up
-    const warm = Math.min(1, height * 2.5)
-    const fill = mix([255, 140, 60], [255, 246, 196], warm)
-    sky = `<path fill="${fill}" opacity="0.3" d="${disc(x, y, 12)}"/>` + `<path fill="${fill}" d="${disc(x, y, 8)}"/>`
-  } else {
+  let sky = ''
+  if (moonAt) {
     // the whole disc faintly, so a new moon can still be found, then the lit part
     const lit = (1 - Math.cos(2 * Math.PI * ph)) / 2
     const face = moon(x, y, 7, ph)
-    sky =
+    sky +=
       (lit > 0.05 ? `<path fill="#f0ecd0" opacity="${(0.12 * lit).toFixed(3)}" d="${disc(x, y, 11)}"/>` : '') +
       `<path fill="#f0ecd0" opacity="0.1" d="${disc(x, y, 7)}"/>` +
       (face ? `<path fill="#f0ecd0" d="${face}"/>` : '')
+  }
+  if (sunAt) {
+    // deep orange at the horizon, pale gold high up
+    const fill = mix([255, 140, 60], [255, 246, 196], Math.min(1, sunAt[2] * 2.5))
+    sky +=
+      `<path fill="${fill}" opacity="0.3" d="${disc(sunAt[0], sunAt[1], 12)}"/>` +
+      `<path fill="${fill}" d="${disc(sunAt[0], sunAt[1], 8)}"/>`
   }
 
   // no star shows through the moon, lit part or dark
@@ -876,7 +917,7 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
       }
       const dx = sx - x
       const dy = sy - y
-      if (isSun || dx * dx + dy * dy > 72) {
+      if (!moonAt || dx * dx + dy * dy > 72) {
         // about one in eight is drawn fainter each minute: a twinkle
         const set = pick(m, k) < 0.125 ? dimmed : paths
         set[k % 3] += block(sx, sy, 1, 1)

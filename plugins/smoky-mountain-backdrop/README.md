@@ -14,7 +14,7 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 
 ## What it does
 
-- **The sun and moon follow the clock.** The sun rises above the cabin on the left at 6:00, stands top center at 12:00 and sets on the right at 18:00. The moon takes the same path through the night, top center at 0:00. Around midday and midnight they pass behind the chat column.
+- **The sun and moon follow the clock.** The sun rises above the cabin on the left at 6:00, stands top center at 12:00 and sets on the right at 18:00. The moon takes the same path through the night, top center at 0:00. Each rises from behind the far ridge and sinks behind it over 45 minutes, so around 6:00 and 18:00 one is setting on the right while the other comes up on the left. Around midday and midnight they pass behind the chat column.
 - **Real moon phases.** The moon is drawn in tonight's phase, worked out from the date with no network access: new, crescent, quarter, gibbous, full and back, as seen from the northern hemisphere. A new moon still shows as a faint disc.
 
   ![The eight moon phases](docs/moon-phases.png)
