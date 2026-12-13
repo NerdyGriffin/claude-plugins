@@ -416,6 +416,8 @@ const STAR_TINTS = ['#ffffff', '#dfe6ff', '#fff2c8']
 const STAR_REACH = 280
 // how bright a twinkling star is drawn for its minute, against 1 for the rest
 const TWINKLE = 0.55
+// how dark it still is when the last star goes out: the darkness of the 6:00 look
+const STARS_OUT = 0.15
 const ARC_TOP = 58
 const ARC_RISE = 44
 const STARS = []
@@ -858,8 +860,11 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
   }
 
   // no star shows through the moon, lit part or dark
+  // The stars fade out with the dark, and are gone by the time it is as light as at
+  // 6:00 and 18:00, so none shows at sunrise or sunset.
+  const starlight = Math.max(0, (dark - STARS_OUT) / (1 - STARS_OUT))
   let stars = ''
-  if (dark > 0.05) {
+  if (starlight > 0.02) {
     const paths = ['', '', '']
     const dimmed = ['', '', '']
     const turn = (2 * Math.PI * (m - SUNSET_MIN)) / 1440
@@ -887,7 +892,7 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
         }
       }
     }
-    stars = `<g opacity="${dark.toFixed(2)}">` + paths.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') +
+    stars = `<g opacity="${starlight.toFixed(2)}">` + paths.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') +
       `<g opacity="${TWINKLE}">` +
       dimmed.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') +
       `</g></g>`
