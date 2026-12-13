@@ -78,15 +78,32 @@ function disc(cx, cy, r) {
   return shape(cx, cy, r, (dx, dy) => dx * dx + dy * dy <= rr)
 }
 
-function crescent(cx, cy, r) {
+// The lit part of the moon at a phase from 0 to 1 (0 new, 0.25 first quarter, 0.5 full,
+// 0.75 last quarter), as seen from the northern half of the world: lit on the right
+// while it grows, on the left while it shrinks. On each pixel row the lit run goes
+// from the edge of the shadow to the rim.
+function moon(cx, cy, r, phase) {
   const rr = (r + 0.5) * (r + 0.5)
-  const qq = (r - 0.5) * (r - 0.5)
-  return shape(
-    cx,
-    cy,
-    r,
-    (dx, dy) => dx * dx + dy * dy <= rr && (dx - 3) * (dx - 3) + (dy + 2) * (dy + 2) > qq,
-  )
+  const turn = Math.cos(2 * Math.PI * phase)
+  const growing = phase < 0.5
+  return shape(cx, cy, r, (dx, dy) => {
+    const inner = rr - dy * dy
+    if (dx * dx > inner) {
+      return false
+    }
+    const edge = Math.sqrt(inner) * turn
+    return growing ? dx >= edge : dx <= -edge
+  })
+}
+
+const LUNAR_MONTH_MS = 29.530588853 * 86400000
+// A new moon: 6 January 2000, 18:14 UTC.
+const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14)
+
+/** How far through the lunar month a moment is, from 0 (new) through 0.5 (full) to 1. */
+export function moonPhase(epochMs) {
+  const turns = (epochMs - NEW_MOON_MS) / LUNAR_MONTH_MS
+  return turns - Math.floor(turns)
 }
 
 function groundY(x) {
@@ -291,12 +308,17 @@ function mix(a, b, t) {
 }
 
 let lastMinutes = -1
+let lastPhase = -1
 let lastScene = ''
 
-/** The view at a time of day, `minutes` since midnight by the local clock. */
-export function scene(minutes) {
+/**
+ * The view at a time of day, `minutes` since midnight by the local clock, with the
+ * moon at `phase` (0 new, 0.5 full).
+ */
+export function scene(minutes, phase = 0.5) {
   const m = ((Math.floor(minutes) % 1440) + 1440) % 1440
-  if (m === lastMinutes) {
+  const ph = phase - Math.floor(phase)
+  if (m === lastMinutes && ph === lastPhase) {
     return lastScene
   }
 
@@ -333,7 +355,13 @@ export function scene(minutes) {
     const fill = mix([255, 140, 60], [255, 246, 196], warm)
     light = `<path fill="${fill}" opacity="0.3" d="${disc(x, y, 12)}"/>` + `<path fill="${fill}" d="${disc(x, y, 8)}"/>`
   } else {
-    light = `<path fill="#f0ecd0" opacity="0.12" d="${disc(x, y, 11)}"/>` + `<path fill="#f0ecd0" d="${crescent(x, y, 7)}"/>`
+    // the whole disc faintly, so a new moon can still be found, then the lit part
+    const lit = (1 - Math.cos(2 * Math.PI * ph)) / 2
+    const face = moon(x, y, 7, ph)
+    light =
+      (lit > 0.05 ? `<path fill="#f0ecd0" opacity="${(0.12 * lit).toFixed(3)}" d="${disc(x, y, 11)}"/>` : '') +
+      `<path fill="#f0ecd0" opacity="0.1" d="${disc(x, y, 7)}"/>` +
+      (face ? `<path fill="#f0ecd0" d="${face}"/>` : '')
   }
 
   const stars =
@@ -364,6 +392,7 @@ export function scene(minutes) {
     flies +
     `</svg>`
   lastMinutes = m
+  lastPhase = ph
 
   return lastScene
 }

@@ -1,22 +1,52 @@
 import type { Register } from 'claude-code'
 
-import { scene } from './scene.js'
+import { moonPhase, scene } from './scene.js'
 
 // The sky is redrawn for the clock every minute, on the minute.
 const STEP_MINUTES = 1
 const REFRESH_MS = STEP_MINUTES * 60 * 1000
 
-// A scene's name carries its time of day, as smoky-HHMM.
-const NAME = /^smoky-(\d\d)(\d\d)$/
+// The moon's phase in thirty steps, about one a day.
+const PHASE_STEPS = 30
 
-function nameAt(minutes: number): string {
-  const hh = String(Math.floor(minutes / 60)).padStart(2, '0')
-  const mm = String(minutes % 60).padStart(2, '0')
+// A scene's name carries its time of day and the moon's phase step, as smoky-HHMM-PP.
+const NAME = /^smoky-(\d\d)(\d\d)-(\d\d)$/
 
-  return `smoky-${hh}${mm}`
+function two(n: number): string {
+  return String(n).padStart(2, '0')
 }
 
-function describe(minutes: number): string {
+function nameAt(minutes: number, phaseStep: number): string {
+  return `smoky-${two(Math.floor(minutes / 60))}${two(minutes % 60)}-${two(phaseStep)}`
+}
+
+function moonName(phase: number): string {
+  if (phase < 0.034 || phase >= 0.966) {
+    return 'new moon'
+  }
+  if (phase < 0.216) {
+    return 'waxing crescent moon'
+  }
+  if (phase < 0.284) {
+    return 'first quarter moon'
+  }
+  if (phase < 0.466) {
+    return 'waxing gibbous moon'
+  }
+  if (phase < 0.534) {
+    return 'full moon'
+  }
+  if (phase < 0.716) {
+    return 'waning gibbous moon'
+  }
+  if (phase < 0.784) {
+    return 'last quarter moon'
+  }
+
+  return 'waning crescent moon'
+}
+
+function describe(minutes: number, phase: number): string {
   if (minutes >= 300 && minutes < 450) {
     return 'A pixel-art Tennessee mountain forest at sunrise: pink and orange sky over misty ridges, pines and a small cabin'
   }
@@ -27,7 +57,7 @@ function describe(minutes: number): string {
     return 'A pixel-art Tennessee mountain forest at sunset: pink and orange sky over misty ridges, pines and a small cabin'
   }
 
-  return 'A pixel-art Tennessee mountain forest at night: dark ridges, pines and a lit cabin under a crescent moon'
+  return `A pixel-art Tennessee mountain forest at night: dark ridges, pines and a lit cabin under a ${moonName(phase)}`
 }
 
 export const register: Register = on => {
@@ -35,11 +65,13 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     // The sun and moon follow the computer's clock, whatever the app's own light or
-    // dark mode: sun overhead at 12:00, moon overhead at 00:00.
+    // dark mode: sun overhead at 12:00, moon overhead at 00:00, in tonight's phase.
     const refresh = async () => {
-      const now = new Date(await $.clock.now())
+      const ms = await $.clock.now()
+      const now = new Date(ms)
       const minutes = now.getHours() * 60 + now.getMinutes()
-      const name = nameAt(minutes - (minutes % STEP_MINUTES))
+      const phaseStep = Math.round(moonPhase(ms) * PHASE_STEPS) % PHASE_STEPS
+      const name = nameAt(minutes - (minutes % STEP_MINUTES), phaseStep)
 
       if (name === shown) {
         return
@@ -88,7 +120,8 @@ export const register: Register = on => {
 
     const { Svg } = $.ui.resolve(e)
     const minutes = Number(match[1]) * 60 + Number(match[2])
+    const phase = Number(match[3]) / PHASE_STEPS
 
-    return <Svg source={scene(minutes)} alt={describe(minutes)} />
+    return <Svg source={scene(minutes, phase)} alt={describe(minutes, phase)} />
   })
 }
