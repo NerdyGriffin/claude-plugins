@@ -167,12 +167,11 @@ for (let i = 0; i < 7; i++) {
   SKY += `<rect class="k${i + 1}" x="0" y="${BANDS[i]}" width="${W}" height="${BANDS[i + 1] - BANDS[i]}"/>`
 }
 
-// stars, three tints
-const STARS = ['', '', '']
+// stars, three tints; kept as points so those behind the moon can be left out
+const STAR_TINTS = ['#ffffff', '#dfe6ff', '#fff2c8']
+const STARS = []
 for (let i = 0; i < 48; i++) {
-  const x = Math.floor(rand() * W)
-  const y = Math.floor(rand() * 64)
-  STARS[i % 3] += block(x, y, 1, 1)
+  STARS.push([Math.floor(rand() * W), Math.floor(rand() * 64)])
 }
 
 // clouds, scattered afresh on every load
@@ -510,14 +509,19 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
       (face ? `<path fill="#f0ecd0" d="${face}"/>` : '')
   }
 
-  const stars =
-    dark > 0.05
-      ? `<g opacity="${dark.toFixed(2)}">` +
-        `<path fill="#ffffff" d="${STARS[0]}"/>` +
-        `<path fill="#dfe6ff" d="${STARS[1]}"/>` +
-        `<path fill="#fff2c8" d="${STARS[2]}"/>` +
-        `</g>`
-      : ''
+  // no star shows through the moon, lit part or dark
+  let stars = ''
+  if (dark > 0.05) {
+    const paths = ['', '', '']
+    for (let k = 0; k < STARS.length; k++) {
+      const dx = STARS[k][0] - x
+      const dy = STARS[k][1] - y
+      if (isSun || dx * dx + dy * dy > 72) {
+        paths[k % 3] += block(STARS[k][0], STARS[k][1], 1, 1)
+      }
+    }
+    stars = `<g opacity="${dark.toFixed(2)}">` + paths.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') + `</g>`
+  }
   const lamp =
     dark > 0.05
       ? `<rect fill="#ffb347" opacity="${(0.3 * dark).toFixed(2)}" x="${CABIN - 1}" y="${CB - 8}" width="7" height="7"/>`
