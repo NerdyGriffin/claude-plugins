@@ -29,13 +29,11 @@ export const register: Register = on => {
       // Backdrop only: no colors and no mode override, so the app keeps its own
       // theme. Panels keep their own color, slightly see-through, with no blur:
       // blurring the scene behind every panel is what loads an integrated GPU.
-      const set = await $.theme.set({ backdrop: { scene: name, glass: { blur: 0, opacity: 0.85 } } })
+      // Nothing is said when no window is drawing this session, such as while
+      // another chat is open: the scene stands and draws when one comes back.
+      await $.theme.set({ backdrop: { scene: name, glass: { blur: 0, opacity: 0.85 } } })
 
       shown = name
-
-      if (!set.isDrawn) {
-        $.ui.log(`smoky-mountain-backdrop: not drawn here (${set.reason})`)
-      }
     }
 
     // Check on the clock's own marks; one second of slack keeps a timer
