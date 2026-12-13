@@ -17,7 +17,7 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 
   ![The eight moon phases](docs/moon-phases.png)
 
-- **Seasons.** The land follows the calendar: blossom and wildflowers in spring, deep green in summer, red and gold hills in autumn, snow on the ground, the roof and the pines in winter. The broadleaf trees among the pines leaf out pale green in spring, turn gold, red and orange in autumn, and stand bare with snow on their branches in winter. Seasons start on 1 March, June, September and December (northern hemisphere) and blend in over two weeks, one week either side. Sunrise and sunset stay at 6:00 and 18:00 all year.
+- **Seasons.** The land follows the calendar: blossom and wildflowers in spring, deep green in summer, red and gold hills in autumn, with the color carrying back through the haze to the farther ridges, snow on the ground, the roof and the pines in winter. The broadleaf trees among the pines leaf out pale green in spring, turn gold, red and orange in autumn, and stand bare with snow on their branches in winter. Seasons start on 1 March, June, September and December (northern hemisphere) and blend in over two weeks, one week either side. Sunrise and sunset stay at 6:00 and 18:00 all year.
 
   ![Spring, summer, autumn and winter](docs/seasons.png)
 

@@ -355,15 +355,19 @@ const LEAF_AUTUMN = [
   [[232, 128, 48], [184, 92, 32]],
 ]
 
-const LAND_RIDGES =
+// Turning leaves on the second ridge too, hazier with the distance. Rows 111 and below
+// are always on it, and the nearest ridge hides what falls lower.
+const LEAVES_FAR = specks(130, 111, 12, ['#d0a060', '#c06a48', '#d88a50', '#9a9a58'])
+
+const LAND_FAR =
   `<path class="r1" d="${ridge(62, 10, 0.4, 0, 1)}"/>` +
   `<path class="cd" d="${NEAR}"/>` +
   `<path class="r2" d="${ridge(74, 12, 2.0, 0, 2)}"/>` +
   `<path class="r3" d="${ridge(86, 11, 4.1, 0, 3)}"/>` +
   `<path class="mi" d="${MIST_A}"/>` +
-  `<path class="r4" d="${ridge(100, 10, 1.1, 2, 4)}"/>` +
-  `<path class="mi" d="${MIST_B}"/>` +
-  `<path class="r5" d="${ridge(114, 8, 3.0, 3, 5)}"/>`
+  `<path class="r4" d="${ridge(100, 10, 1.1, 2, 4)}"/>`
+
+const LAND_MID = `<path class="mi" d="${MIST_B}"/>` + `<path class="r5" d="${ridge(114, 8, 3.0, 3, 5)}"/>`
 
 const LAND_NEAR =
   `<path class="tk" d="${TRUNKS}"/>` +
@@ -474,19 +478,20 @@ export function seasonAt(epochMs) {
 }
 
 // The classes a season recolors, by daylight: the two near ridges, the ground and its
-// front strip, and the two halves of the pines. Summer is the look above.
-const SEASON_KEYS = ['r4', 'r5', 'gr', 'g2', 'tl', 'ts']
+// front strip, the two halves of the pines, and the two ridges behind, which only
+// autumn changes, through the haze. Summer is the look above.
+const SEASON_KEYS = ['r4', 'r5', 'gr', 'g2', 'tl', 'ts', 'r2', 'r3']
 const SEASON_AT = SEASON_KEYS.map(k => KEYS.indexOf(k))
 const SUMMER_LAND = SEASON_AT.map(i => DAY.rgb[i])
 const LANDS = [
-  colors('9aa6b0 c4ccd4 e8eef2 cfd8e0 2a5440 183628'), // winter: snow
-  colors('6aa070 5a9a54 4a8a40 3c7434 3a7040 1f4428'), // spring: fresh green
+  colors('9aa6b0 c4ccd4 e8eef2 cfd8e0 2a5440 183628 86a9c2 5f8aa3'), // winter: snow
+  colors('6aa070 5a9a54 4a8a40 3c7434 3a7040 1f4428 86a9c2 5f8aa3'), // spring: fresh green
   SUMMER_LAND,
-  colors('b8763a a8502c 6a5a2a 54461f 2f5c36 1b3a24'), // autumn: turning leaves
+  colors('b8763a a8502c 6a5a2a 54461f 2f5c36 1b3a24 9c94a6 a8745e'), // autumn: turning leaves
 ]
 // Bare hills, passed through on the way into and out of winter, so that red leaves do
 // not fade straight to white, nor snow straight to green.
-const BARE = colors('8a8478 7a6e5c 6b6048 554c38 2c5638 1a3826')
+const BARE = colors('8a8478 7a6e5c 6b6048 554c38 2c5638 1a3826 86a9c2 6f8c9c')
 const SNOW_RGB = [232, 238, 242]
 
 // The land colors for a season number, and how strongly each season's own details show.
@@ -630,6 +635,7 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
   const dim = 1 - 0.7 * dark
   const show = (weight, parts) => (weight > 0.02 ? `<g opacity="${weight.toFixed(2)}">${parts}</g>` : '')
   const leaves = show(weights[AUTUMN] * dim, LEAVES)
+  const farLeaves = show(weights[AUTUMN] * dim * 0.8, LEAVES_FAR)
   const blossom = show(weights[SPRING] * dim, BLOSSOM)
   const flowers = show(weights[SPRING] * dim, FLOWERS)
   const snow = show(weights[WINTER], `<path class="sn" d="${SNOW}"/>`)
@@ -672,7 +678,9 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
     stars +
     sky +
     `<path class="cd" d="${FAR}"/>` +
-    LAND_RIDGES +
+    LAND_FAR +
+    farLeaves +
+    LAND_MID +
     leaves +
     blossom +
     LAND_NEAR +

@@ -1,6 +1,6 @@
 {
   "name": "smoky-mountain-backdrop",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock: sun overhead at noon, moon overhead at midnight, sunrise and sunset colors at 6:00 and 18:00, the real moon phase, and the four seasons. Still pictures with no blur, light on integrated GPUs. App colors untouched.",
   "author": {
     "name": "NerdyGriffin",
