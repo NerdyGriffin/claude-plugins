@@ -1,6 +1,6 @@
 // A pixel-art Smoky Mountains scene on a 240 by 150 grid, built once as a string.
-// The land is built once from one seed; the sky, the light and the sun or moon are
-// worked out for a time of day. Nothing moves: each picture is still.
+// The land is built once from one seed; the sky, the light, the sun or moon and the
+// season are worked out for a moment. Nothing moves: each picture is still.
 
 const W = 240
 const H = 150
@@ -124,11 +124,13 @@ function ground() {
   return `${d}H${W}V${H}Z`
 }
 
-// A tiered pine: the sunlit half and the shaded half as two paths.
+// A tiered pine: the sunlit half and the shaded half as two paths, and the snow that
+// lies on its tip and along the tops of its boughs in winter.
 function pine(x, h) {
   const base = groundY(x) + 1
   let lit = ''
   let shade = ''
+  let snow = ''
   for (let r = 0; r < h; r++) {
     const hw = (r % 4) + Math.floor(r / 4)
     const y = base - 2 - h + r
@@ -136,8 +138,13 @@ function pine(x, h) {
     if (hw > 0) {
       shade += block(x + 1, y, hw, 1)
     }
+    if (r === 0) {
+      snow += block(x, y, 1, 1)
+    } else if (r % 4 === 1 || r % 4 === 3) {
+      snow += block(x - hw, y, r % 4 === 3 ? 2 : 1, 1) + block(x + hw, y, 1, 1)
+    }
   }
-  return { lit, shade, trunk: block(x, base - 2, 1, 3) }
+  return { lit, shade, snow, trunk: block(x, base - 2, 1, 3) }
 }
 
 function cloud(x, y, s) {
@@ -190,11 +197,13 @@ const SPOTS = [
 let LIT = ''
 let SHADE = ''
 let TRUNKS = ''
+let SNOW = ''
 for (const [x, h] of SPOTS) {
   const p = pine(x, h)
   LIT += p.lit
   SHADE += p.shade
   TRUNKS += p.trunk
+  SNOW += p.snow
 }
 
 // cabin
@@ -218,7 +227,36 @@ for (let i = 0; i < 20; i++) {
   FLIES += block(x, y, 1, 1)
 }
 
-const LAND_BACK =
+// snow on the cabin roof and chimney
+for (let i = 0; i < 4; i++) {
+  SNOW += block(CABIN - ROOF_WIDTHS[i] / 2, CB - 14 + i, ROOF_WIDTHS[i], 1)
+}
+SNOW += block(CABIN + 4, CB - 17, 2, 1)
+
+// more smoke from the chimney in the cold
+let SMOKE_MORE = ''
+for (let i = 5; i <= 6; i++) {
+  SMOKE_MORE += `<rect class="sm" opacity="${(0.75 - i * 0.11).toFixed(2)}" x="${CABIN + 3 + i}" y="${CB - 14 - i * 4}" width="2" height="2"/>`
+}
+
+// Specks of color on the near hills: turning leaves in autumn, blossom in spring. Rows
+// 123 and below are always on the nearest ridge, and the ground hides what falls lower.
+function specks(count, top, depth, tints) {
+  const paths = tints.map(() => '')
+  for (let i = 0; i < count; i++) {
+    const x = Math.floor(rand() * W)
+    const y = Math.floor(top + rand() * depth)
+    paths[i % tints.length] += block(x, y, 1, 1)
+  }
+  return paths.map((d, i) => `<path fill="${tints[i]}" d="${d}"/>`).join('')
+}
+
+const LEAVES = specks(90, 123, 10, ['#e0a83c', '#c8452c', '#e07b2f'])
+const BLOSSOM = specks(60, 123, 10, ['#f6c6d8', '#ffffff', '#f0a8c0'])
+// wildflowers in the grass, low enough to always be on the ground
+const FLOWERS = specks(45, 137, 6, ['#f4d35e', '#f6c6d8', '#ffffff'])
+
+const LAND_RIDGES =
   `<path class="r1" d="${ridge(62, 10, 0.4, 0, 1)}"/>` +
   `<path class="cd" d="${NEAR}"/>` +
   `<path class="r2" d="${ridge(74, 12, 2.0, 0, 2)}"/>` +
@@ -226,11 +264,15 @@ const LAND_BACK =
   `<path class="mi" d="${MIST_A}"/>` +
   `<path class="r4" d="${ridge(100, 10, 1.1, 2, 4)}"/>` +
   `<path class="mi" d="${MIST_B}"/>` +
-  `<path class="r5" d="${ridge(114, 8, 3.0, 3, 5)}"/>` +
+  `<path class="r5" d="${ridge(114, 8, 3.0, 3, 5)}"/>`
+
+const LAND_NEAR =
   `<path class="tk" d="${TRUNKS}"/>` +
   `<path class="tl" d="${LIT}"/>` +
   `<path class="ts" d="${SHADE}"/>` +
-  SMOKE +
+  SMOKE
+
+const CABIN_PARTS =
   `<rect class="ch" x="${CABIN + 4}" y="${CB - 16}" width="2" height="5"/>` +
   `<rect class="cb" x="${CABIN - 7}" y="${CB - 8}" width="14" height="8"/>` +
   `<path class="rf" d="${ROOF}"/>` +
@@ -240,53 +282,57 @@ const LAND_FRONT = `<path class="gr" d="${ground()}"/>` + `<rect class="g2" x="0
 
 // ---- the light: five looks, blended by the clock ----
 
-// Each look: the fill of every class, then cloud opacity, mist opacity, and how dark
-// it is (1 shows the stars, the fireflies and the lamp in the window).
+// Each look: the fill of every class, then cloud opacity, mist opacity, how dark it is
+// (1 shows the stars, the fireflies and the lamp in the window), and how much red,
+// green and blue light falls on the land, which tints the season's colors.
 const KEYS = [
   'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7',
   'r1', 'r2', 'r3', 'r4', 'r5', 'gr', 'g2', 'tl', 'ts', 'tk',
   'cb', 'rf', 'ch', 'dr', 'wn', 'cd', 'mi', 'sm',
 ]
 
-function look(colors, cloudOpacity, mistOpacity, dark) {
-  const rgb = colors.split(' ').map(c => [
+function colors(list) {
+  return list.split(' ').map(c => [
     parseInt(c.slice(0, 2), 16),
     parseInt(c.slice(2, 4), 16),
     parseInt(c.slice(4, 6), 16),
   ])
-  return { rgb, nums: [cloudOpacity, mistOpacity, dark] }
+}
+
+function look(list, cloudOpacity, mistOpacity, dark, light) {
+  return { rgb: colors(list), nums: [cloudOpacity, mistOpacity, dark, light[0], light[1], light[2]] }
 }
 
 const NIGHT = look(
   '070b24 0a1030 0e163c 131d48 1a2554 222e5e 2a3766 ' +
     '2a3462 222b54 192145 121935 0c1328 080e1c 060a15 0d1a2a 070f1b 0a0c12 ' +
     '1d1612 120d0c 251c1a 0c0806 ffc65c 4a5488 9aa6d8 8088a8',
-  0.45, 0.13, 1,
+  0.45, 0.13, 1, [0.22, 0.25, 0.42],
 )
 const TWILIGHT = look(
   '141a40 1d2250 2b2a5e 40336a 5d3f72 855070 b0666a ' +
     '4a4470 383862 292c50 1b2540 131c30 0c1422 090f1a 121f2c 0a141e 0d0e14 ' +
     '2a1f18 1a1210 33272a 110b08 ffc65c 7a6a98 b0a6d0 9088a8',
-  0.6, 0.2, 0.6,
+  0.6, 0.2, 0.6, [0.4, 0.38, 0.55],
 )
 // The look at 6:00 and at 18:00.
 const SUNRISE = look(
   '3d4a8a 6a5a9c a06a9a d8808a f09a70 f8b860 fcd480 ' +
     'b08aa0 8a7090 645a80 3e5258 2c4238 1e3628 182c20 264a34 163022 3a281e ' +
     '68452c 40281e 7a5a4c 2e1e12 ffd080 ffc0a0 ffd8c0 e8d8d0',
-  0.85, 0.35, 0.15,
+  0.85, 0.35, 0.15, [0.85, 0.7, 0.65],
 )
 const GOLDEN = look(
   '5a9ad8 78b0e0 9cc4e4 c0d4e0 e4dcc8 f6dca8 fcd890 ' +
     'b0bcd0 8ea4bc 6a88a0 4c7860 386040 284a2e 203e26 30603a 1c3c26 483222 ' +
     '7c5634 4c3022 8a6a58 382414 e8e0c8 fff0dc fff4e4 f4ece0',
-  0.9, 0.4, 0,
+  0.9, 0.4, 0, [1, 0.96, 0.88],
 )
 const DAY = look(
   '5fa8dc 77b8e4 93c8ea b0d7ee cde4ee e6ead9 f3e6c4 ' +
     'a9c4d8 86a9c2 5f8aa3 4a7a64 35613f 274c2e 1f3f26 2f6238 1b3d25 4a3323 ' +
     '7a5433 4d3023 8a6a58 3a2616 cfe8f2 ffffff ffffff f4f1ea',
-  0.9, 0.4, 0,
+  0.9, 0.4, 0, [1, 1, 1],
 )
 
 // Minutes since midnight, and the look reached at that minute.
@@ -298,27 +344,112 @@ const TIMELINE = [
 const SUNRISE_MIN = 360
 const SUNSET_MIN = 1080
 
+// ---- the seasons ----
+
+// A season is a number from 0 to 4: 0 winter, 1 spring, 2 summer, 3 autumn, and a
+// fraction is that far through the change to the next one (3.5 is half way from autumn
+// to winter). These are the seasons of the northern half of the world.
+const WINTER = 0
+const SPRING = 1
+const SUMMER = 2
+const AUTUMN = 3
+
+// Each season starts on the 1st of these months (0 is January)...
+const SEASON_STARTS = [[11, WINTER], [2, SPRING], [5, SUMMER], [8, AUTUMN]]
+// ...and blends in over two weeks, one week either side of that day.
+const BLEND_DAYS = 14
+
+/** The season at a moment by the local calendar, from 0 to 4: see above. */
+export function seasonAt(epochMs) {
+  const date = new Date(epochMs)
+  const year = date.getFullYear()
+  for (let y = year - 1; y <= year + 1; y++) {
+    for (const [month, season] of SEASON_STARTS) {
+      const days = (epochMs - new Date(y, month, 1).getTime()) / 86400000
+      if (Math.abs(days) < BLEND_DAYS / 2) {
+        return (((season + 3) % 4) + (days + BLEND_DAYS / 2) / BLEND_DAYS) % 4
+      }
+    }
+  }
+  const month = date.getMonth()
+  return month === 11 || month < 2 ? WINTER : month < 5 ? SPRING : month < 8 ? SUMMER : AUTUMN
+}
+
+// The classes a season recolors, by daylight: the two near ridges, the ground and its
+// front strip, and the two halves of the pines. Summer is the look above.
+const SEASON_KEYS = ['r4', 'r5', 'gr', 'g2', 'tl', 'ts']
+const SEASON_AT = SEASON_KEYS.map(k => KEYS.indexOf(k))
+const SUMMER_LAND = SEASON_AT.map(i => DAY.rgb[i])
+const LANDS = [
+  colors('9aa6b0 c4ccd4 e8eef2 cfd8e0 2a5440 183628'), // winter: snow
+  colors('6aa070 5a9a54 4a8a40 3c7434 3a7040 1f4428'), // spring: fresh green
+  SUMMER_LAND,
+  colors('b8763a a8502c 6a5a2a 54461f 2f5c36 1b3a24'), // autumn: turning leaves
+]
+// Bare hills, passed through on the way into and out of winter, so that red leaves do
+// not fade straight to white, nor snow straight to green.
+const BARE = colors('8a8478 7a6e5c 6b6048 554c38 2c5638 1a3826')
+const SNOW_RGB = [232, 238, 242]
+
+// The land colors for a season number, and how strongly each season's own details show.
+function seasonLook(season) {
+  const v = ((season % 4) + 4) % 4
+  const i = Math.floor(v)
+  const j = (i + 1) % 4
+  const t = v - i
+  const weights = [0, 0, 0, 0]
+  let from = LANDS[i]
+  let to = LANDS[j]
+  let u = t
+  if (i === AUTUMN || i === WINTER) {
+    weights[i] = Math.max(0, 1 - 2 * t)
+    weights[j] = Math.max(0, 2 * t - 1)
+    if (t < 0.5) {
+      to = BARE
+      u = t * 2
+    } else {
+      from = BARE
+      u = t * 2 - 1
+    }
+  } else {
+    weights[i] = 1 - t
+    weights[j] = t
+  }
+  const land = from.map((c, k) => [
+    c[0] + (to[k][0] - c[0]) * u,
+    c[1] + (to[k][1] - c[1]) * u,
+    c[2] + (to[k][2] - c[2]) * u,
+  ])
+  return { land, weights }
+}
+
 function hex(n) {
   const v = Math.max(0, Math.min(255, Math.round(n)))
   return (v < 16 ? '0' : '') + v.toString(16)
 }
 
+function tone(c) {
+  return `#${hex(c[0])}${hex(c[1])}${hex(c[2])}`
+}
+
 function mix(a, b, t) {
-  return `#${hex(a[0] + (b[0] - a[0]) * t)}${hex(a[1] + (b[1] - a[1]) * t)}${hex(a[2] + (b[2] - a[2]) * t)}`
+  return tone([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t])
 }
 
 let lastMinutes = -1
 let lastPhase = -1
+let lastSeason = -1
 let lastScene = ''
 
 /**
  * The view at a time of day, `minutes` since midnight by the local clock, with the
- * moon at `phase` (0 new, 0.5 full).
+ * moon at `phase` (0 new, 0.5 full), in a `season` (0 winter, 1 spring, 2 summer,
+ * 3 autumn; a fraction is part way to the next).
  */
-export function scene(minutes, phase = 0.5) {
+export function scene(minutes, phase = 0.5, season = SUMMER) {
   const m = ((Math.floor(minutes) % 1440) + 1440) % 1440
   const ph = phase - Math.floor(phase)
-  if (m === lastMinutes && ph === lastPhase) {
+  if (m === lastMinutes && ph === lastPhase && season === lastSeason) {
     return lastScene
   }
 
@@ -331,14 +462,29 @@ export function scene(minutes, phase = 0.5) {
   const [m1, b] = TIMELINE[i + 1]
   const t = (m - m0) / (m1 - m0)
 
+  const nums = a.nums.map((n, k) => n + (b.nums[k] - n) * t)
+  const [cloudOpacity, mistOpacity, dark] = nums
+  const light = [nums[3], nums[4], nums[5]]
+
+  // The season moves the land away from its summer colors by daylight, and less so as
+  // the light goes.
+  const { land, weights } = seasonLook(season)
+
   let css = ''
   for (let k = 0; k < KEYS.length; k++) {
-    css += `.${KEYS[k]}{fill:${mix(a.rgb[k], b.rgb[k], t)}}`
+    const x = a.rgb[k]
+    const y = b.rgb[k]
+    const c = [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]
+    const s = SEASON_AT.indexOf(k)
+    if (s >= 0) {
+      for (let n = 0; n < 3; n++) {
+        c[n] += (land[s][n] - SUMMER_LAND[s][n]) * light[n]
+      }
+    }
+    css += `.${KEYS[k]}{fill:${tone(c)}}`
   }
-  const cloudOpacity = a.nums[0] + (b.nums[0] - a.nums[0]) * t
-  const mistOpacity = a.nums[1] + (b.nums[1] - a.nums[1]) * t
-  const dark = a.nums[2] + (b.nums[2] - a.nums[2]) * t
   css += `.cd{opacity:${cloudOpacity.toFixed(2)}}.mi{opacity:${mistOpacity.toFixed(2)}}`
+  css += `.sn{fill:${tone([SNOW_RGB[0] * light[0], SNOW_RGB[1] * light[1], SNOW_RGB[2] * light[2]])}}`
 
   // The sun from 6:00 to 18:00, the moon from 18:00 to 6:00, on one arc: up from the
   // left, top center half way through, down to the right.
@@ -348,17 +494,17 @@ export function scene(minutes, phase = 0.5) {
   const x = Math.round(W / 2 - ARC * Math.cos(Math.PI * f))
   const y = Math.round(58 - 44 * height)
 
-  let light
+  let sky
   if (isSun) {
     // deep orange at the horizon, pale gold high up
     const warm = Math.min(1, height * 2.5)
     const fill = mix([255, 140, 60], [255, 246, 196], warm)
-    light = `<path fill="${fill}" opacity="0.3" d="${disc(x, y, 12)}"/>` + `<path fill="${fill}" d="${disc(x, y, 8)}"/>`
+    sky = `<path fill="${fill}" opacity="0.3" d="${disc(x, y, 12)}"/>` + `<path fill="${fill}" d="${disc(x, y, 8)}"/>`
   } else {
     // the whole disc faintly, so a new moon can still be found, then the lit part
     const lit = (1 - Math.cos(2 * Math.PI * ph)) / 2
     const face = moon(x, y, 7, ph)
-    light =
+    sky =
       (lit > 0.05 ? `<path fill="#f0ecd0" opacity="${(0.12 * lit).toFixed(3)}" d="${disc(x, y, 11)}"/>` : '') +
       `<path fill="#f0ecd0" opacity="0.1" d="${disc(x, y, 7)}"/>` +
       (face ? `<path fill="#f0ecd0" d="${face}"/>` : '')
@@ -376,23 +522,43 @@ export function scene(minutes, phase = 0.5) {
     dark > 0.05
       ? `<rect fill="#ffb347" opacity="${(0.3 * dark).toFixed(2)}" x="${CABIN - 1}" y="${CB - 8}" width="7" height="7"/>`
       : ''
-  const flies = dark > 0.3 ? `<path fill="#d8f26a" opacity="${dark.toFixed(2)}" d="${FLIES}"/>` : ''
+
+  // each season's own details, as strong as the season is, dimmed by the dark
+  const dim = 1 - 0.7 * dark
+  const show = (weight, parts) => (weight > 0.02 ? `<g opacity="${weight.toFixed(2)}">${parts}</g>` : '')
+  const leaves = show(weights[AUTUMN] * dim, LEAVES)
+  const blossom = show(weights[SPRING] * dim, BLOSSOM)
+  const flowers = show(weights[SPRING] * dim, FLOWERS)
+  const snow = show(weights[WINTER], `<path class="sn" d="${SNOW}"/>`)
+  const smoke = show(weights[WINTER], SMOKE_MORE)
+
+  // fireflies are for warm nights: all of them in summer, some in spring, few in autumn
+  const warmth = weights[SUMMER] + 0.4 * weights[SPRING] + 0.2 * weights[AUTUMN]
+  const flies = dark > 0.3 ? show(dark * warmth, `<path fill="#d8f26a" d="${FLIES}"/>`) : ''
 
   lastScene =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">` +
     `<style>${css}</style>` +
     SKY +
     stars +
-    light +
+    sky +
     `<path class="cd" d="${FAR}"/>` +
-    LAND_BACK +
+    LAND_RIDGES +
+    leaves +
+    blossom +
+    LAND_NEAR +
+    smoke +
+    CABIN_PARTS +
+    snow +
     lamp +
     `<rect class="wn" x="${CABIN + 1}" y="${CB - 6}" width="3" height="3"/>` +
     LAND_FRONT +
+    flowers +
     flies +
     `</svg>`
   lastMinutes = m
   lastPhase = ph
+  lastSeason = season
 
   return lastScene
 }

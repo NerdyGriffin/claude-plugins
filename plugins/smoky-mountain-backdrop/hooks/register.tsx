@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { moonPhase, scene } from './scene.js'
+import { moonPhase, scene, seasonAt } from './scene.js'
 
 // The sky is redrawn for the clock every minute, on the minute.
 const STEP_MINUTES = 1
@@ -9,15 +9,20 @@ const REFRESH_MS = STEP_MINUTES * 60 * 1000
 // The moon's phase in thirty steps, about one a day.
 const PHASE_STEPS = 30
 
-// A scene's name carries its time of day and the moon's phase step, as smoky-HHMM-PP.
-const NAME = /^smoky-(\d\d)(\d\d)-(\d\d)$/
+// The season in fourteen steps each, so a two-week change moves about once a day.
+const SEASON_STEPS = 14
+const SEASONS = ['winter', 'spring', 'summer', 'autumn']
+
+// A scene's name carries its time of day, the moon's phase step and the season step,
+// as smoky-HHMM-PP-SS.
+const NAME = /^smoky-(\d\d)(\d\d)-(\d\d)-(\d\d)$/
 
 function two(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-function nameAt(minutes: number, phaseStep: number): string {
-  return `smoky-${two(Math.floor(minutes / 60))}${two(minutes % 60)}-${two(phaseStep)}`
+function nameAt(minutes: number, phaseStep: number, seasonStep: number): string {
+  return `smoky-${two(Math.floor(minutes / 60))}${two(minutes % 60)}-${two(phaseStep)}-${two(seasonStep)}`
 }
 
 function moonName(phase: number): string {
@@ -46,7 +51,11 @@ function moonName(phase: number): string {
   return 'waning crescent moon'
 }
 
-function describe(minutes: number, phase: number): string {
+function describe(minutes: number, phase: number, season: number): string {
+  return `${timeOfDay(minutes, phase)}, in ${SEASONS[Math.round(season) % 4]}`
+}
+
+function timeOfDay(minutes: number, phase: number): string {
   if (minutes >= 300 && minutes < 450) {
     return 'A pixel-art Tennessee mountain forest at sunrise: pink and orange sky over misty ridges, pines and a small cabin'
   }
@@ -65,13 +74,15 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     // The sun and moon follow the computer's clock, whatever the app's own light or
-    // dark mode: sun overhead at 12:00, moon overhead at 00:00, in tonight's phase.
+    // dark mode: sun overhead at 12:00, moon overhead at 00:00, in tonight's phase,
+    // and the land in this season's colors.
     const refresh = async () => {
       const ms = await $.clock.now()
       const now = new Date(ms)
       const minutes = now.getHours() * 60 + now.getMinutes()
       const phaseStep = Math.round(moonPhase(ms) * PHASE_STEPS) % PHASE_STEPS
-      const name = nameAt(minutes - (minutes % STEP_MINUTES), phaseStep)
+      const seasonStep = Math.round(seasonAt(ms) * SEASON_STEPS) % (SEASON_STEPS * 4)
+      const name = nameAt(minutes - (minutes % STEP_MINUTES), phaseStep, seasonStep)
 
       if (name === shown) {
         return
@@ -121,7 +132,8 @@ export const register: Register = on => {
     const { Svg } = $.ui.resolve(e)
     const minutes = Number(match[1]) * 60 + Number(match[2])
     const phase = Number(match[3]) / PHASE_STEPS
+    const season = Number(match[4]) / SEASON_STEPS
 
-    return <Svg source={scene(minutes, phase)} alt={describe(minutes, phase)} />
+    return <Svg source={scene(minutes, phase, season)} alt={describe(minutes, phase, season)} />
   })
 }
