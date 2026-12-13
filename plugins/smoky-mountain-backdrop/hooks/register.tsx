@@ -2,8 +2,8 @@ import type { Register } from 'claude-code'
 
 import { scene } from './scene.js'
 
-// The sky is redrawn for the clock every ten minutes, on :00, :10, :20 and so on.
-const STEP_MINUTES = 10
+// The sky is redrawn for the clock every minute, on the minute.
+const STEP_MINUTES = 1
 const REFRESH_MS = STEP_MINUTES * 60 * 1000
 
 // A scene's name carries its time of day, as smoky-HHMM.
@@ -57,7 +57,7 @@ export const register: Register = on => {
       }
     }
 
-    // Check on the clock's own ten-minute marks; one second of slack keeps a timer
+    // Check on the clock's own marks; one second of slack keeps a timer
     // that fires early on the right side of the mark.
     const schedule = async () => {
       const now = await $.clock.now()
