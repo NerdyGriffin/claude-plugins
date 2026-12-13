@@ -50,7 +50,8 @@ See the [repository README](../../README.md#install) for the shell and desktop a
 
 Everything is in `hooks/`:
 
-- `register.tsx`: `STEP_MINUTES` sets how often the sky is redrawn, which is also how often anything moves. The `glass` setting controls the panels: raise `blur` or lower `opacity` for a frosted look, at a GPU cost.
+- Two settings, in the app's config menu under this mod: **Seconds between redraws** (60 by default; measured on an integrated GPU, every second roughly doubles GPU use and takes about half a processor core) and **Motion** (real speed, or one step per redraw).
+- `register.tsx`: the `glass` setting controls the panels: raise `blur` or lower `opacity` for a frosted look, at a GPU cost.
 - `scene.js`: builds the picture on a 534×150 pixel grid (32:9) for a time of day. It is a copy of [`scenes/smoky-mountain/scene.js`](../../scenes/smoky-mountain), the scene's source, which other hosts can use too: edit it there and run `node scenes/smoky-mountain/sync.mjs`. `CORE` is the middle stretch a 16:10 window shows, and `OFF` is where it starts.
   - `TIMELINE` lists which look is reached at which minute of the day; `SUNRISE_MIN` and `SUNSET_MIN` are when the sun and moon trade places.
   - `NIGHT`, `TWILIGHT`, `SUNRISE`, `GOLDEN` and `DAY` hold every color.

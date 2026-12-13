@@ -1,11 +1,29 @@
 {
   "name": "smoky-mountain-backdrop",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock: sun overhead at noon, moon overhead at midnight, sunrise and sunset colors at 6:00 and 18:00, the real moon phase, and the four seasons. A new still picture each minute, with drifting clouds, turning stars and falling snow, and no blur, light on integrated GPUs. App colors untouched.",
   "author": {
     "name": "NerdyGriffin",
     "url": "https://github.com/NerdyGriffin"
   },
   "license": "MIT",
-  "repository": "https://github.com/NerdyGriffin/claude-plugins"
+  "repository": "https://github.com/NerdyGriffin/claude-plugins",
+  "userConfig": {
+    "redraw_seconds": {
+      "type": "number",
+      "title": "Seconds between redraws",
+      "description": "How often the backdrop is redrawn, from 1 to 3600. 60 costs next to nothing; every second roughly doubles GPU use and takes about half a processor core.",
+      "default": 60
+    },
+    "motion": {
+      "type": "string",
+      "title": "Motion",
+      "description": "Real speed: clouds, mist, snow and leaves keep the same pace however often the backdrop is redrawn. One step per redraw: they move one unit each redraw, so faster redraws mean faster motion.",
+      "options": [
+        "real speed",
+        "one step per redraw"
+      ],
+      "default": "real speed"
+    }
+  }
 }
