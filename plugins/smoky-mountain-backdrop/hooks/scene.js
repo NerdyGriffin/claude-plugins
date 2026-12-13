@@ -147,9 +147,9 @@ function pine(x, h) {
   return { lit, shade, snow, trunk: block(x, base - 2, 1, 3) }
 }
 
-// A broadleaf tree: a trunk that forks into bare branches, and over them a lumpy
+// A broadleaf tree: a trunk that forks into bare, twiggy limbs, and over them a lumpy
 // canopy of a few overlapping rounds, in a sunlit and a shaded part. Also the blossom
-// scattered on it in spring and the snow on its branches in winter. `flip` mirrors
+// scattered on it in spring, and the snow on its limbs and trunk in winter. `flip` mirrors
 // the lumps, and `chance` gives the next random number.
 function hardwood(x, size, flip, chance) {
   const base = groundY(x) + 1
@@ -157,21 +157,53 @@ function hardwood(x, size, flip, chance) {
   const cy = fork - Math.round(size * 0.55)
   const side = flip ? -1 : 1
 
-  let wood = block(x, fork, 1, base - fork + 1) + block(x - 1, base - 1, 3, 1)
+  // the trunk, which always shows, and the snow that clings to its windward side
+  const wood = block(x, fork, 1, base - fork + 1) + block(x - 1, base - 1, 3, 1)
   let snow = ''
-  const reach = size - 1
-  for (let k = 1; k <= reach; k++) {
-    wood += block(x - k, fork - k, 1, 1) + block(x + k, fork - k, 1, 1)
-    if (k % 2 === 0) {
-      wood += block(x - k, fork - k - 2, 1, 2) + block(x + k - 1, fork - k - 1, 1, 1)
-    }
-    if (k === reach - 2) {
-      wood += block(x - k - 1, fork - k, 1, 1) + block(x - k - 2, fork - k - 1, 1, 1) + block(x + k + 1, fork - k, 1, 1)
+  for (let y = fork + 1; y < base - 1; y++) {
+    if (y % 3 !== 0) {
+      snow += block(x - 1, y, 1, 1)
     }
   }
-  wood += block(x, fork - size - 1, 1, size + 1)
-  snow += block(x - reach, fork - reach - 1, 1, 1) + block(x + reach, fork - reach - 1, 1, 1) + block(x, fork - size - 2, 1, 1)
-  snow += block(x - 2, fork - 3, 1, 1) + block(x + 3, fork - 4, 1, 1) + block(x - reach + 2, fork - reach + 1, 1, 1)
+
+  // The limbs, which show once the leaves are down: a leader straight up, a main
+  // branch to each side, and twigs off those, upward and outward.
+  const pixels = new Map()
+  const grow = (px, py, stepX, stepY, length) => {
+    for (let n = 1; n <= length; n++) {
+      const qx = px + Math.round(stepX * n)
+      const qy = py + Math.round(stepY * n)
+      pixels.set(qx + ',' + qy, [qx, qy])
+    }
+  }
+  const reach = size - 1
+  const extra = size >= 9 ? 1 : 0
+  grow(x, fork, 0, -1, size + 1)
+  for (const out of [-1, 1]) {
+    grow(x, fork, out, -1, reach)
+    for (let k = 2; k <= reach; k++) {
+      if (k % 2 === 0) {
+        grow(x + out * k, fork - k, 0, -1, 2 + (k % 4 === 0 ? 1 : 0) + extra)
+      } else if (k >= 3) {
+        grow(x + out * k, fork - k, out, -0.5, 3 + extra)
+      }
+    }
+  }
+  const half = Math.round(size * 0.5)
+  grow(x, fork - half, -side, -1, 2 + extra)
+  grow(x, fork - half - 2, side, -1, 2 + extra)
+
+  // snow lies along the top of nearly every limb
+  let limbs = ''
+  const capped = new Set()
+  for (const [px, py] of pixels.values()) {
+    limbs += block(px, py, 1, 1)
+    const above = px + ',' + (py - 1)
+    if (!pixels.has(above) && !capped.has(above) && (px * 7 + py * 3) % 6 !== 0) {
+      capped.add(above)
+      snow += block(px, py - 1, 1, 1)
+    }
+  }
 
   // the rounds: [across, up, radius], as parts of the size
   const lumps = [
@@ -216,7 +248,7 @@ function hardwood(x, size, flip, chance) {
       }
     }
   }
-  return { wood, snow, lit, shade, bloom }
+  return { wood, limbs, snow, lit, shade, bloom }
 }
 
 function cloud(x, y, s) {
@@ -332,6 +364,7 @@ const FLOWERS = specks(45, 137, 6, ['#f4d35e', '#f6c6d8', '#ffffff'])
 // color]. Built after everything else random, so they do not move the rest about.
 const HARDWOODS = [[31, 9, 0], [71, 9, 1], [91, 7, 2], [121, 8, 0], [165, 10, 1]]
 let HW_WOOD = ''
+let HW_LIMBS = ''
 let HW_SNOW = ''
 let HW_BLOOM = ''
 const HW_LIT = ['', '', '']
@@ -339,6 +372,7 @@ const HW_SHADE = ['', '', '']
 for (const [x, size, kind] of HARDWOODS) {
   const h = hardwood(x, size, kind === 1, rand)
   HW_WOOD += h.wood
+  HW_LIMBS += h.limbs
   HW_SNOW += h.snow
   HW_BLOOM += h.bloom
   HW_LIT[kind] += h.lit
@@ -663,6 +697,7 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
   }
   const hardwoods =
     `<path fill="${lightOn(BARK)}" d="${HW_WOOD}"/>` +
+    show(1 - leafy, `<path fill="${lightOn(BARK)}" d="${HW_LIMBS}"/>`) +
     show(weights[WINTER], `<path class="sn" d="${HW_SNOW}"/>`) +
     canopy +
     show(weights[SPRING] * dim, `<path fill="#fbe3ec" d="${HW_BLOOM}"/>`)
