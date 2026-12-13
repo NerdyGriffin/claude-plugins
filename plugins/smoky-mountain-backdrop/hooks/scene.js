@@ -238,23 +238,19 @@ function ground() {
 // lies on its tip and along the tops of its boughs in winter.
 function pine(x, h) {
   const base = groundY(x) + 1
-  let lit = ''
-  let shade = ''
-  let snow = ''
+  // its pixels: [x, y, 1 sunlit or 2 shaded, whether snow lies there in winter]
+  const pixels = []
   for (let r = 0; r < h; r++) {
     const hw = (r % 4) + Math.floor(r / 4)
     const y = base - 2 - h + r
-    lit += block(x - hw, y, hw + 1, 1)
-    if (hw > 0) {
-      shade += block(x + 1, y, hw, 1)
-    }
-    if (r === 0) {
-      snow += block(x, y, 1, 1)
-    } else if (r % 4 === 1 || r % 4 === 3) {
-      snow += block(x - hw, y, r % 4 === 3 ? 2 : 1, 1) + block(x + hw, y, 1, 1)
+    const tips = r % 4 === 1 || r % 4 === 3
+    for (let px = x - hw; px <= x + hw; px++) {
+      const snowy =
+        r === 0 || (tips && (px === x - hw || px === x + hw || (r % 4 === 3 && px === x - hw + 1)))
+      pixels.push([px, y, px <= x ? 1 : 2, snowy])
     }
   }
-  return { lit, shade, snow, trunk: block(x, base - 2, 1, 3) }
+  return { pixels, trunk: block(x, base - 2, 1, 3) }
 }
 
 // A broadleaf tree: a trunk that forks into bare, twiggy limbs, and over them a lumpy
@@ -493,12 +489,25 @@ let LIT = ''
 let SHADE = ''
 let TRUNKS = ''
 let SNOW = ''
+// Painted one over another in the order listed: where two overlap, the later one is in
+// front and covers the other, snow and all.
+const PINE_AT = new Map()
 for (const [x, h] of SPOTS) {
   const p = pine(x, h)
-  LIT += p.lit
-  SHADE += p.shade
   TRUNKS += p.trunk
-  SNOW += p.snow
+  for (const pixel of p.pixels) {
+    PINE_AT.set(pixel[0] + ',' + pixel[1], pixel)
+  }
+}
+for (const [px, py, kind, snowy] of PINE_AT.values()) {
+  if (kind === 1) {
+    LIT += block(px, py, 1, 1)
+  } else {
+    SHADE += block(px, py, 1, 1)
+  }
+  if (snowy) {
+    SNOW += block(px, py, 1, 1)
+  }
 }
 LIT = pack(LIT)
 SHADE = pack(SHADE)
