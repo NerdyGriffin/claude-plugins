@@ -30,6 +30,7 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 
 - **Sunrise and sunset colors.** The sky, ridges and clouds blend from night through twilight, pink and orange, and golden hour to full day, and back again in the evening. Stars, fireflies and the cabin's lamp fade in as it gets dark.
 - **Updates every minute**, on the minute, by the computer's local time. Each update is one cheap redraw of a still picture.
+- **Moves a little each minute.** Nothing is animated between updates, but each minute's picture differs from the last: clouds drift across, the far ones at half the pace; mist slides along the hollows; the stars turn about the sky together with the moon, and a few twinkle out; chimney smoke rises; fireflies come and go; the cabin window flickers; snow falls in winter, a few leaves in autumn and petals in spring. Now and then on a dark night there is a shooting star, for one minute.
 - **Keeps the app's colors.** Only the backdrop is set: no color theme and no light/dark override.
 - **Light on the GPU.** Each picture is a still vector image, and panels keep their own color at 85% opacity with no blur, so the scene shows through faintly. Frosted, blurred panels over a backdrop are what load an integrated GPU.
 - **A little different each time.** Clouds, stars and fireflies land in new places whenever the mod loads.
@@ -46,13 +47,14 @@ See the [repository README](../../README.md#install) for the shell and desktop a
 
 Everything is in `hooks/`:
 
-- `register.tsx`: `STEP_MINUTES` sets how often the sky is redrawn. The `glass` setting controls the panels: raise `blur` or lower `opacity` for a frosted look, at a GPU cost.
+- `register.tsx`: `STEP_MINUTES` sets how often the sky is redrawn, which is also how often anything moves. The `glass` setting controls the panels: raise `blur` or lower `opacity` for a frosted look, at a GPU cost.
 - `scene.js`: builds the picture on a 534×150 pixel grid (32:9) for a time of day. `CORE` is the middle stretch a 16:10 window shows, and `OFF` is where it starts.
   - `TIMELINE` lists which look is reached at which minute of the day; `SUNRISE_MIN` and `SUNSET_MIN` are when the sun and moon trade places.
   - `NIGHT`, `TWILIGHT`, `SUNRISE`, `GOLDEN` and `DAY` hold every color.
   - `SEASON_STARTS` and `BLEND_DAYS` set when each season starts and how long it takes to blend in; `LANDS` and `BARE` hold the seasons' land colors. For the southern hemisphere, shift the seasons in `SEASON_STARTS` by two.
   - `HARDWOODS` lists the broadleaf trees (position, size and autumn color); `SPOTS` lists the pines.
   - `moonPhase` works out the phase from the date; `moon` draws it. Swap the two sides in `moon` for a southern-hemisphere view.
+  - What moves each minute: `CLOUD_LOOP` and the `nearDx`, `farDx` and `mistDx` lines in `scene()` set the cloud and mist pace; `STARS` and `STAR_REACH` the star field; `smokeAt` the smoke; `FLAKES` and `DRIFTERS` the snow, leaves and petals; `pick` is the per-minute dice for twinkles, fireflies, the window and shooting stars.
   - `CABIN` is the cabin's horizontal position, and `ARC` is how far either side of center the sun and moon rise and set.
 
 ## License

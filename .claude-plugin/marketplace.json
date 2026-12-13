@@ -8,7 +8,7 @@
     {
       "name": "smoky-mountain-backdrop",
       "source": "./plugins/smoky-mountain-backdrop",
-      "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock, with sunrise and sunset colors, moon phases and seasons. App colors untouched."
+      "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock, with sunrise and sunset colors, moon phases, seasons, and clouds and stars that move by the minute. App colors untouched."
     }
   ]
 }
