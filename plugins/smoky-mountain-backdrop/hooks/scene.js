@@ -157,6 +157,29 @@ function hardwood(x, size, flip, chance) {
   const cy = fork - Math.round(size * 0.55)
   const side = flip ? -1 : 1
 
+  // The canopy's rounds: [across, up, radius], as parts of the size. `leaf` says what
+  // is at a pixel: 0 nothing, 1 sunlit leaf, 2 shaded leaf.
+  const lumps = [
+    [0, 0, 1],
+    [-0.75 * side, 0.3, 0.62],
+    [0.8 * side, 0.15, 0.6],
+    [0.25 * side, -0.7, 0.62],
+    [-0.45 * side, -0.45, 0.5],
+  ]
+  const leaf = (px, py) => {
+    const dx = px - x
+    const dy = py - cy
+    for (let n = 0; n < lumps.length; n++) {
+      const ex = dx - lumps[n][0] * size
+      const ey = (dy - lumps[n][1] * size) * 1.15
+      const r = lumps[n][2] * size + 0.4
+      if (ex * ex + ey * ey <= r * r) {
+        return dx + dy * 0.7 > size * 0.3 ? 2 : 1
+      }
+    }
+    return 0
+  }
+
   // the trunk, which always shows, and the snow that clings to its windward side
   const wood = block(x, fork, 1, base - fork + 1) + block(x - 1, base - 1, 3, 1)
   let snow = ''
@@ -167,31 +190,57 @@ function hardwood(x, size, flip, chance) {
   }
 
   // The limbs, which show once the leaves are down: a leader straight up, a main
-  // branch to each side, and twigs off those, upward and outward.
+  // branch to each side, a few twigs off those, some upward and some sideways, and a
+  // lower pair of branches off the trunk. Each stops where it would leave the canopy's
+  // outline, so the bare tree keeps the shape of the leafy one. A limb that starts
+  // `below` the canopy may run outside it until it gets in, and is dropped if it never
+  // does, so every tip ends among the leaves.
   const pixels = new Map()
-  const grow = (px, py, stepX, stepY, length) => {
+  const grow = (px, py, stepX, stepY, length, below) => {
+    const run = []
+    let entered = !below
     for (let n = 1; n <= length; n++) {
       const qx = px + Math.round(stepX * n)
       const qy = py + Math.round(stepY * n)
-      pixels.set(qx + ',' + qy, [qx, qy])
+      const within = leaf(qx, qy) && leaf(qx, qy - 1)
+      if (within) {
+        entered = true
+      } else if (entered) {
+        break
+      }
+      run.push([qx, qy])
     }
-  }
-  const reach = size - 1
-  const extra = size >= 9 ? 1 : 0
-  grow(x, fork, 0, -1, size + 1)
-  for (const out of [-1, 1]) {
-    grow(x, fork, out, -1, reach)
-    for (let k = 2; k <= reach; k++) {
-      if (k % 2 === 0) {
-        grow(x + out * k, fork - k, 0, -1, 2 + (k % 4 === 0 ? 1 : 0) + extra)
-      } else if (k >= 3) {
-        grow(x + out * k, fork - k, out, -0.5, 3 + extra)
+    if (entered) {
+      for (const q of run) {
+        pixels.set(q[0] + ',' + q[1], q)
       }
     }
   }
-  const half = Math.round(size * 0.5)
-  grow(x, fork - half, -side, -1, 2 + extra)
-  grow(x, fork - half - 2, side, -1, 2 + extra)
+  const reach = size - 1
+  const twig = Math.max(2, Math.round(size * 0.45))
+  grow(x, fork, 0, -1, size + 2)
+  for (const out of [-1, 1]) {
+    grow(x, fork, out, -1, reach)
+    const low = Math.max(2, Math.round(reach * 0.4))
+    const high = Math.max(3, Math.round(reach * 0.75))
+    // one twig up and one sideways on each branch, the other way about on the far side
+    const upAt = out === side ? low : high
+    const outAt = out === side ? high : low
+    grow(x + out * upAt, fork - upAt, 0, -1, twig)
+    grow(x + out * outAt, fork - outAt, out, -0.25, twig + 1)
+  }
+  // and one sideways twig off the leader
+  const half = Math.round(size * 0.6)
+  grow(x, fork - half, -side, -0.34, twig)
+  // The lower pair, off the trunk under the canopy: one steep, with a twig sideways,
+  // and one shallow on the other side, with a twig upward.
+  const steepY = fork + Math.max(2, Math.round(size * 0.45))
+  const shallowY = fork + Math.max(3, Math.round(size * 0.3) + 1)
+  const along = Math.max(2, Math.round(size * 0.55))
+  grow(x, steepY, side, -1, size, true)
+  grow(x + side * along, steepY - along, side, -0.25, twig + 1, true)
+  grow(x, shallowY, -side, -0.5, size, true)
+  grow(x - side * along, shallowY + Math.round(-0.5 * along), 0, -1, twig, true)
 
   // snow lies along the top of nearly every limb
   let limbs = ''
@@ -205,14 +254,6 @@ function hardwood(x, size, flip, chance) {
     }
   }
 
-  // the rounds: [across, up, radius], as parts of the size
-  const lumps = [
-    [0, 0, 1],
-    [-0.75 * side, 0.3, 0.62],
-    [0.8 * side, 0.15, 0.6],
-    [0.25 * side, -0.7, 0.62],
-    [-0.45 * side, -0.45, 0.5],
-  ]
   const ext = Math.ceil(size * 1.5)
   let lit = ''
   let shade = ''
@@ -221,18 +262,7 @@ function hardwood(x, size, flip, chance) {
     let kind = 0
     let start = 0
     for (let dx = -ext; dx <= ext + 1; dx++) {
-      let now = 0
-      if (dx <= ext) {
-        for (let n = 0; n < lumps.length; n++) {
-          const ex = dx - lumps[n][0] * size
-          const ey = (dy - lumps[n][1] * size) * 1.15
-          const r = lumps[n][2] * size + 0.4
-          if (ex * ex + ey * ey <= r * r) {
-            now = dx + dy * 0.7 > size * 0.3 ? 2 : 1
-            break
-          }
-        }
-      }
+      const now = dx <= ext ? leaf(x + dx, cy + dy) : 0
       if (now !== kind) {
         if (kind === 1) {
           lit += block(x + start, cy + dy, dx - start, 1)
