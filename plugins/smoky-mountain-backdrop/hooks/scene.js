@@ -414,6 +414,8 @@ for (let i = 0; i < 7; i++) {
 // part above the hills shows at any one time.
 const STAR_TINTS = ['#ffffff', '#dfe6ff', '#fff2c8']
 const STAR_REACH = 280
+// how bright a twinkling star is drawn for its minute, against 1 for the rest
+const TWINKLE = 0.55
 const ARC_TOP = 58
 const ARC_RISE = 44
 const STARS = []
@@ -501,25 +503,25 @@ for (let i = 0; i < 45; i++) {
   FLIES.push([x, y])
 }
 
-// Things falling through the air: snow in winter, a few leaves in autumn and petals in
-// spring. Each has a column, a starting row and a speed, and sways a step to and fro.
-// The rows they fall through divide evenly into a day, so nothing jumps at midnight.
+// Things falling through the air: snow in winter, and a few leaves in autumn or petals
+// in spring, which drop from the broadleaf trees' canopies to the ground under them.
+// Each has a column and a starting row and sways a step to and fro. The rows they fall
+// through divide evenly into a day, so nothing jumps at midnight.
 const SWAY = [0, 1, 0, -1]
 const FLAKES = []
 for (let i = 0; i < 90; i++) {
   FLAKES.push([Math.floor(rand() * W), Math.floor(rand() * 144), rand() < 0.5 ? 1 : 2])
 }
+// [column, row it starts at, rows it falls, where in the fall it begins]; filled in
+// once the broadleaf trees are placed
 const DRIFTERS = []
-for (let i = 0; i < 24; i++) {
-  DRIFTERS.push([Math.floor(rand() * W), Math.floor(rand() * 45)])
-}
 const LEAF_TINTS = ['#e0a83c', '#c8452c', '#e07b2f']
 const PETAL_TINTS = ['#f6c6d8', '#ffffff', '#f0a8c0']
 function falling(minute, tints) {
   const paths = tints.map(() => '')
   for (let k = 0; k < DRIFTERS.length; k++) {
-    const x = DRIFTERS[k][0] + 2 * SWAY[(minute + k) % 4]
-    const y = 95 + ((DRIFTERS[k][1] + minute) % 45)
+    const x = DRIFTERS[k][0] + SWAY[(minute + k) % 4]
+    const y = DRIFTERS[k][1] + ((DRIFTERS[k][3] + minute) % DRIFTERS[k][2])
     paths[k % tints.length] += block(x, y, 1, 1)
   }
   return paths.map((d, i) => `<path fill="${tints[i]}" d="${d}"/>`).join('')
@@ -580,6 +582,15 @@ HW_BLOOM = pack(HW_BLOOM)
 for (let kind = 0; kind < 3; kind++) {
   HW_LIT[kind] = pack(HW_LIT[kind])
   HW_SHADE[kind] = pack(HW_SHADE[kind])
+}
+// the leaves and petals that fall from them: a couple a tree, each from inside the
+// canopy down to the tree's foot
+for (let i = 0; i < 24; i++) {
+  const [x, size] = HARDWOODS[i % HARDWOODS.length]
+  const base = groundY(x) + 1
+  // the longest fall that starts inside the canopy and divides evenly into a day
+  const span = [24, 20, 18, 16, 15, 12].find(n => n <= Math.round(size * 1.55) + 4)
+  DRIFTERS.push([x + Math.round((rand() - 0.5) * 1.6 * size), base - span, span, Math.floor(rand() * span)])
 }
 // their bark, and their canopy colors by daylight, sunlit then shaded: spring, summer,
 // and three kinds for autumn
@@ -850,6 +861,7 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
   let stars = ''
   if (dark > 0.05) {
     const paths = ['', '', '']
+    const dimmed = ['', '', '']
     const turn = (2 * Math.PI * (m - SUNSET_MIN)) / 1440
     for (let k = 0; k < STARS.length; k++) {
       const sx = Math.round(W / 2 - STARS[k][0] * Math.cos(STARS[k][1] + turn))
@@ -857,14 +869,12 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
       if (sx < 0 || sx >= W || sy < 0 || sy >= 64) {
         continue
       }
-      // about one in eight is dimmed out each minute: a twinkle
-      if (pick(m, k) < 0.125) {
-        continue
-      }
       const dx = sx - x
       const dy = sy - y
       if (isSun || dx * dx + dy * dy > 72) {
-        paths[k % 3] += block(sx, sy, 1, 1)
+        // about one in eight is drawn fainter each minute: a twinkle
+        const set = pick(m, k) < 0.125 ? dimmed : paths
+        set[k % 3] += block(sx, sy, 1, 1)
       }
     }
     // now and then on a dark night, for one minute, a shooting star
@@ -877,7 +887,10 @@ export function scene(minutes, phase = 0.5, season = SUMMER) {
         }
       }
     }
-    stars = `<g opacity="${dark.toFixed(2)}">` + paths.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') + `</g>`
+    stars = `<g opacity="${dark.toFixed(2)}">` + paths.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') +
+      `<g opacity="${TWINKLE}">` +
+      dimmed.map((d, k) => `<path fill="${STAR_TINTS[k]}" d="${d}"/>`).join('') +
+      `</g></g>`
   }
   const lamp =
     dark > 0.05
