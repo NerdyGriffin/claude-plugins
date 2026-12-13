@@ -5,8 +5,14 @@
 const W = 240
 const H = 150
 
-// Far to the right, clear of the chat column in the middle.
-const CABIN = 214
+// The app's sidebars cover the picture's edges and the chat column covers its middle.
+// About a fifth of the way in from the left is the one strip that shows in every
+// layout, so the cabin sits there.
+const CABIN = 47
+
+// How far either side of center the sun and moon rise and set: the same strip on the
+// left, and its mirror on the right.
+const ARC = 73
 
 // A new seed each time the mod loads, so clouds, stars and fireflies land differently.
 const SEED = (Math.floor(Math.random() * 1e9) ^ Date.now()) & 0x7fffffff
@@ -161,8 +167,8 @@ const MIST_B = block(-10, 106, 90, 2) + block(60, 108, 130, 2) + block(170, 105,
 
 // trees, kept to the sides so the middle stays calm
 const SPOTS = [
-  [8, 28], [20, 36], [33, 24], [44, 30], [57, 18], [68, 14],
-  [236, 30], [196, 26], [186, 20], [150, 14], [140, 18],
+  [8, 28], [20, 36], [31, 22], [64, 16], [72, 12],
+  [236, 30], [224, 22], [212, 32], [196, 26], [186, 20], [150, 14], [140, 18],
 ]
 let LIT = ''
 let SHADE = ''
@@ -313,11 +319,11 @@ export function scene(minutes) {
   css += `.cd{opacity:${cloudOpacity.toFixed(2)}}.mi{opacity:${mistOpacity.toFixed(2)}}`
 
   // The sun from 6:00 to 18:00, the moon from 18:00 to 6:00, on one arc: up from the
-  // left edge, top center half way through, down to the right edge.
+  // left, top center half way through, down to the right.
   const isSun = m >= SUNRISE_MIN && m < SUNSET_MIN
   const f = (((m - (isSun ? SUNRISE_MIN : SUNSET_MIN)) + 1440) % 1440) / 720
   const height = Math.sin(Math.PI * f)
-  const x = Math.round(W / 2 - 100 * Math.cos(Math.PI * f))
+  const x = Math.round(W / 2 - ARC * Math.cos(Math.PI * f))
   const y = Math.round(58 - 44 * height)
 
   let light

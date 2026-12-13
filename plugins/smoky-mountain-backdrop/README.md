@@ -12,7 +12,8 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
 
 ## What it does
 
-- **The sun and moon follow the clock.** The sun rises at the left edge at 6:00, stands top center at 12:00 and sets at the right edge at 18:00. The moon takes the same path through the night, top center at 0:00. Around midday and midnight they pass behind the chat column.
+- **The sun and moon follow the clock.** The sun rises above the cabin on the left at 6:00, stands top center at 12:00 and sets on the right at 18:00. The moon takes the same path through the night, top center at 0:00. Around midday and midnight they pass behind the chat column.
+- **Placed to stay in view.** The app's sidebars cover the picture's edges and the chat column covers its middle, so the cabin and the rising sun and moon sit about a fifth of the way in from the left, the strip that shows whichever sidebars are open.
 - **Sunrise and sunset colors.** The sky, ridges and clouds blend from night through twilight, pink and orange, and golden hour to full day, and back again in the evening. Stars, fireflies and the cabin's lamp fade in as it gets dark.
 - **Updates every 10 minutes**, on the clock's own :00, :10, :20 marks, by the computer's local time.
 - **Keeps the app's colors.** Only the backdrop is set: no color theme and no light/dark override.
@@ -35,7 +36,7 @@ Everything is in `hooks/`:
 - `scene.js`: builds the picture on a 240×150 pixel grid for a time of day.
   - `TIMELINE` lists which look is reached at which minute of the day; `SUNRISE_MIN` and `SUNSET_MIN` are when the sun and moon trade places.
   - `NIGHT`, `TWILIGHT`, `SUNRISE`, `GOLDEN` and `DAY` hold every color.
-  - `CABIN` is the cabin's horizontal position.
+  - `CABIN` is the cabin's horizontal position, and `ARC` is how far either side of center the sun and moon rise and set.
 
 ## License
 
