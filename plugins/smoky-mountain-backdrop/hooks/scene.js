@@ -421,7 +421,7 @@ const STAR_REACH = 280
 const TWINKLE = 0.55
 // how dark it still is when the last star goes out: the darkness of the 6:00 look
 const STARS_OUT = 0.15
-const ARC_TOP = 58
+const ARC_TOP = 62
 const ARC_RISE = 44
 // The sun and moon rise from behind the farthest ridge and set behind it. Past either
 // end of the arc a body goes straight down for `SINK_MIN` minutes, by which time it is
