@@ -1,6 +1,6 @@
-name: Render README GIFs
+name: Render README pictures
 
-# The two GIFs in the smoky-mountain-backdrop README are made from the scene. When the
+# The pictures in the smoky-mountain-backdrop README, GIFs and stills, are made from the scene. When the
 # scene or the script that renders them changes on main, make them again and commit
 # them if they differ. It can also be run by hand from the Actions tab.
 on:
@@ -33,15 +33,15 @@ jobs:
       - name: Render
         run: node scenes/smoky-mountain/gif/render.mjs
 
-      - name: Commit the GIFs if they changed
+      - name: Commit the pictures if they changed
         run: |
           if git diff --quiet -- plugins/smoky-mountain-backdrop/docs; then
-            echo "The GIFs are unchanged."
+            echo "The pictures are unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins/smoky-mountain-backdrop/docs/seasons-cycle.gif plugins/smoky-mountain-backdrop/docs/minute-by-minute.gif
-          git commit -m "Re-render the README GIFs"
+          git add plugins/smoky-mountain-backdrop/docs
+          git commit -m "Re-render the README pictures"
           git pull --rebase origin main
           git push origin HEAD:main
