@@ -1,6 +1,6 @@
 // Renders the README's pictures from the scene, the two GIFs and the stills:
 //
-//   node scenes/smoky-mountain/gif/render.mjs [folder to write them to]
+//   node tools/render-readme-pictures.mjs [folder to write them to]
 //
 // It lays scenes out on a page as SVG, has a headless Chrome or Edge take a picture of
 // the page, and writes that out as a PNG, or cuts it into frames and writes a GIF. It needs Node
@@ -14,10 +14,10 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import zlib from 'node:zlib'
 
-import { create, WIDTH, HEIGHT } from '../scene.js'
+import { create, WIDTH, HEIGHT } from '../plugins/smoky-mountain-backdrop/hooks/scene/scene.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const outDir = path.resolve(process.argv[2] || path.join(here, '../../../plugins/smoky-mountain-backdrop/docs'))
+const outDir = path.resolve(process.argv[2] || path.join(here, '../plugins/smoky-mountain-backdrop/docs'))
 
 // One seed, so the clouds and stars are where they were the last time and a GIF only
 // changes when the scene does.

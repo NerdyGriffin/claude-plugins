@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { create } from './scene.js'
+import { create } from './scene/scene.mjs'
 
 // A scene's name is this prefix and the scene's own key for the moment: the time of
 // day, the moon's phase step and the season step, as smoky-HHMM-PP-SS, with the seconds

@@ -1,14 +1,14 @@
 name: Render README pictures
 
 # The pictures in the smoky-mountain-backdrop README, GIFs and stills, are made from the scene. When the
-# scene or the script that renders them changes on main, make them again and commit
+# scene (a submodule, so also when a Dependabot update of it is merged) or the script that renders them changes on main, make them again and commit
 # them if they differ. It can also be run by hand from the Actions tab.
 on:
   push:
     branches: [main]
     paths:
-      - scenes/smoky-mountain/scene.js
-      - scenes/smoky-mountain/gif/**
+      - plugins/smoky-mountain-backdrop/hooks/scene
+      - tools/render-readme-pictures.mjs
       - .github/workflows/render-gifs.yml
   workflow_dispatch:
 
@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - uses: actions/setup-node@v4
         with:
@@ -31,7 +33,7 @@ jobs:
 
       # The runner has Chrome; the script finds it, and needs nothing installed.
       - name: Render
-        run: node scenes/smoky-mountain/gif/render.mjs
+        run: node tools/render-readme-pictures.mjs
 
       - name: Commit the pictures if they changed
         run: |

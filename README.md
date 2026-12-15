@@ -30,7 +30,7 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 
 ## Scenes
 
-[`scenes/smoky-mountain`](scenes/smoky-mountain) is the picture behind smoky-mountain-backdrop as one self-contained file, for showing the same scene in other places, such as a desktop wallpaper.
+The picture behind smoky-mountain-backdrop is one self-contained file in its own repository, [smoky-mountain-scene](https://github.com/NerdyGriffin/smoky-mountain-scene), for showing the same scene in other places, such as a [KDE Plasma wallpaper](https://github.com/NerdyGriffin/smoky-mountain-wallpaper). This repository carries it as a submodule, kept current by Dependabot; `tools/render-readme-pictures.mjs` makes the mod's README pictures from it.
 
 ## License
 

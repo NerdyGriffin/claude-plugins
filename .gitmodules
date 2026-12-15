@@ -1,0 +1,4 @@
+[submodule "plugins/smoky-mountain-backdrop/hooks/scene"]
+	path = plugins/smoky-mountain-backdrop/hooks/scene
+	url = https://github.com/NerdyGriffin/smoky-mountain-scene
+	branch = main

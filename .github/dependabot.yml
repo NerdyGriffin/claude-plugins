@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # The scene, a submodule in smoky-mountain-backdrop: a pull request for each new commit on its main.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: daily
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
