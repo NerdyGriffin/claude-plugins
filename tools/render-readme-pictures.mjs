@@ -24,8 +24,8 @@ const outDir = path.resolve(process.argv[2] || path.join(here, '../plugins/smoky
 const view = create({ seed: 20261213 })
 
 // A frame is the middle of the picture at 16:10, twice the scene's size.
-const FW = 480
-const FH = 300
+const FW = 576
+const FH = 360
 // frames across and down one sheet
 const COLS = 5
 const ROWS = 5
@@ -75,9 +75,9 @@ const GIFS = [
 // and for a close view the part of the scene to show, in its units]. A tile shows the
 // middle of the scene at the tile's shape unless told otherwise.
 const SUMMER = 2
-const hour = (file, minutes, phase) => ({ file, width: 960, height: 600, tiles: [[0, 0, 960, 600, minutes, phase, SUMMER]] })
+const hour = (file, minutes, phase) => ({ file, width: 864, height: 540, tiles: [[0, 0, 864, 540, minutes, phase, SUMMER]] })
 // the moon at midnight is top center; the sky around it, eight phases side by side
-const MOON_VIEW = [WIDTH / 2 - 24, 3, 48, 30]
+const MOON_VIEW = [WIDTH / 2 - 24, 6, 48, 30]
 const STILLS = [
   hour('sunrise.png', 360, 0.5),
   hour('noon.png', 720, 0.5),
@@ -91,10 +91,10 @@ const STILLS = [
   },
   {
     file: 'seasons.png',
-    width: 1440,
-    height: 900,
+    width: 1152,
+    height: 720,
     // spring, summer, autumn, winter, at noon
-    tiles: [1, 2, 3, 0].map((season, k) => [(k % 2) * 720, (k >> 1) * 450, 720, 450, 720, 0.5, season]),
+    tiles: [1, 2, 3, 0].map((season, k) => [(k % 2) * 576, (k >> 1) * 360, 576, 360, 720, 0.5, season]),
   },
   // the whole 32:9 scene, on a summer morning
   { file: 'wide.png', width: WIDTH * 3, height: HEIGHT * 3, tiles: [[0, 0, WIDTH * 3, HEIGHT * 3, 570, 0.5, SUMMER, [0, 0, WIDTH, HEIGHT]]] },
