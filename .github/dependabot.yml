@@ -5,8 +5,3 @@ updates:
     directory: /
     schedule:
       interval: daily
-  # The actions the workflows use.
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly

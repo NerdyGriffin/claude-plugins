@@ -8,7 +8,7 @@ Mods and plugins for [Claude Code](https://claude.com/claude-code), by NerdyGrif
 | --- | --- |
 | [smoky-mountain-backdrop](plugins/smoky-mountain-backdrop/) | A cozy pixel-art Tennessee mountain forest behind the app. The sun and moon follow the clock, with sunrise and sunset colors, real moon phases and the four seasons. App colors untouched. |
 
-![The backdrop at sunset](plugins/smoky-mountain-backdrop/docs/sunset.png)
+![The backdrop at sunset](https://raw.githubusercontent.com/NerdyGriffin/smoky-mountain-scene/pictures/sunset.png)
 
 ## Install
 
@@ -30,7 +30,7 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 
 ## Scenes
 
-The picture behind smoky-mountain-backdrop is one self-contained file in its own repository, [smoky-mountain-scene](https://github.com/NerdyGriffin/smoky-mountain-scene), for showing the same scene in other places, such as a [KDE Plasma wallpaper](https://github.com/NerdyGriffin/smoky-mountain-wallpaper). This repository carries it as a submodule, kept current by Dependabot; `tools/render-readme-pictures.mjs` makes the mod's README pictures from it.
+The picture behind smoky-mountain-backdrop is one self-contained file in its own repository, [smoky-mountain-scene](https://github.com/NerdyGriffin/smoky-mountain-scene), for showing the same scene in other places, such as a [KDE Plasma wallpaper](https://github.com/NerdyGriffin/smoky-mountain-wallpaper). This repository carries it as a submodule, kept current by Dependabot. The pictures in the READMEs here are rendered there.
 
 ## License
 
