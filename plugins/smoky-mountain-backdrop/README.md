@@ -35,7 +35,7 @@ A cozy pixel-art Tennessee mountain forest drawn behind the Claude app: layered 
   ![Fifty minutes in each season, one frame a minute](https://raw.githubusercontent.com/NerdyGriffin/smoky-mountain-scene/pictures/minute-by-minute.gif)
 
 - **Keeps the app's colors.** Only the backdrop is set: no color theme and no light/dark override.
-- **Light on the GPU.** Each picture is a still vector image, and panels keep their own color at 85% opacity with no blur, so the scene shows through faintly. Frosted, blurred panels over a backdrop are what load an integrated GPU.
+- **Light on the GPU.** Each picture is a still vector image, and panels keep their own color at 85% opacity with no blur, so the scene shows through faintly. Frosted, blurred panels over a backdrop are what load an integrated GPU. The app blurs the scene behind its two sidebars by itself, whatever the mod asks for (seen in Claude Desktop 19.39161.1 on Windows; later versions may differ), so only the chat area shows it sharp. The mod has no setting for that.
 - **A little different each time.** Clouds, stars and fireflies land in new places whenever the mod loads.
 
 ## Install
