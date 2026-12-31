@@ -7,6 +7,7 @@ Mods and plugins for [Claude Code](https://claude.com/claude-code), by NerdyGrif
 | Plugin | What it does |
 | --- | --- |
 | [smoky-mountain-backdrop](plugins/smoky-mountain-backdrop/) | A cozy pixel-art Tennessee mountain forest behind the app. The sun and moon follow the clock, with sunrise and sunset colors, real moon phases and the four seasons. App colors untouched. |
+| [pick-next-task](plugins/pick-next-task/) | A skill that reads the project's open issues, pull requests or work items, its working state and any TODO file, then recommends exactly one item to work on next, with the reasoning and a first step. |
 
 ![The backdrop at sunset](https://raw.githubusercontent.com/NerdyGriffin/smoky-mountain-scene/pictures/sunset.png)
 
