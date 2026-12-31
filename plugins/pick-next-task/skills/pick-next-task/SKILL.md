@@ -27,7 +27,7 @@ For each path the script detects what applies and prints only those sections:
 | **Git**: `git rev-parse` succeeds | branch, `git status`, last 15 commits, unmerged local branches, stashes |
 | **GitHub**: origin is github.com and `gh` is authenticated | the count of open issues, then up to 300 of them, newest first, with labels, milestone (and its due date), assignees, and bodies (a note says so when more are open), open PRs |
 | **TFVC**: `tf workfold .` reports a mapping (uses a `~/.local/bin/tf.ps1` wrapper if the user keeps one, else `tf.exe`) | workspace + collection, pending changes, last 15 changesets, the user's shelvesets, the branch hierarchy at this server path |
-| **Azure DevOps Boards**: origin is an Azure Repos URL, or TFVC gave a collection URL, or `az devops configure -l` has defaults; needs `az` + `azure-devops` extension logged in | open work items (not Done/Closed/Removed/Completed/Resolved) with type, state, Priority, Severity, Due Date and Target Date where set, iteration, tags, Description, Repro Steps, Acceptance Criteria, links (Related items, "Fixed in Changeset"); plus a separate list of items in an in-progress state (Active/Committed/In Progress/Approved/Doing) |
+| **Azure DevOps Boards**: origin is an Azure Repos URL, or TFVC gave a collection URL (`az devops configure -l` defaults only fill in what a TFVC folder's mapping did not give; they never bring Boards to a Git or plain folder); needs `az` + `azure-devops` extension logged in | open work items (not Done/Closed/Removed/Completed/Resolved) with type, state, Priority, Severity, Due Date and Target Date where set, iteration, tags, Description, Repro Steps, Acceptance Criteria, links (Related items, "Fixed in Changeset"); plus a separate list of items in an in-progress state (Active/Committed/In Progress/Approved/Doing) |
 | always, printed last | contents of any `TODO.md` / `todo.txt` / `BACKLOG.md` up to three levels deep |
 
 The first line of the output is today's date, so due dates can be read as overdue, this
@@ -98,9 +98,12 @@ criteria to choose between items of similar weight.
   hint, not proof; read the description. When the blocked item is the most important
   thing on the list, the pick is often whatever unblocks it; say so.
 - **Items that cannot be acted on from this session** (step 2).
-- **Items already finished but never closed** (a changeset comment names it, or a
-  "Fixed in Changeset" link exists while the state is still New); list those as stale so
-  the user can close them.
+- **Items already finished but never closed.** A changeset comment that names the item,
+  or a "Fixed in Changeset" link while the state is still New, is a reason to check, not
+  proof: work is often checked in under an item that is not done yet. Read what the item
+  and those changesets say is still owed (a deploy, a review, a branch not merged, a
+  follow-up). Only when nothing is, list it as stale so the user can close it; otherwise
+  it stays a candidate, and usually one that is already half done.
 
 **Importance and urgency: the main ranking.** Read both from what the tracker records
 and from what the item says.
