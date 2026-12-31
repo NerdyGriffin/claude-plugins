@@ -9,6 +9,11 @@
       "name": "smoky-mountain-backdrop",
       "source": "./plugins/smoky-mountain-backdrop",
       "description": "A cozy pixel-art Tennessee mountain forest backdrop whose sky follows the clock, with sunrise and sunset colors, moon phases, seasons, and clouds and stars that move by the minute. App colors untouched."
+    },
+    {
+      "name": "pick-next-task",
+      "source": "./plugins/pick-next-task",
+      "description": "Reads the project's open issues, pull requests or work items, its working state and any TODO file, then recommends exactly one item to work on next, with the reasoning and a first step."
     }
   ]
 }

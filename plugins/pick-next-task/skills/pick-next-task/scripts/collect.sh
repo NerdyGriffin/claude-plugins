@@ -9,10 +9,11 @@
 # Detection, per path:
 #   Git     - `git rev-parse` succeeds in the folder.
 #   GitHub  - the Git origin remote points at github.com and `gh` is authenticated.
-#   TFVC    - the tf.exe wrapper (~/.local/bin/tf.ps1, run under pwsh or Windows
-#             PowerShell 5.1, whichever exists), a tf.exe on PATH, or TF.exe inside a
-#             Visual Studio install (found via vswhere) exists, and `tf workfold`
-#             reports a workspace mapping for the folder.
+#   TFVC    - a tf.exe on PATH, or TF.exe inside a Visual Studio install (found via
+#             vswhere) exists, and `tf workfold` reports a workspace mapping for the
+#             folder. Optional: your own PowerShell wrapper around tf.exe at
+#             ~/.local/bin/tf.ps1 (one that supplies a PAT, say) is used first when
+#             it exists, run under pwsh or Windows PowerShell 5.1, whichever exists.
 #   Azure   - the Git origin is an Azure Repos URL (dev.azure.com/<org>/<project>/_git/
 #             or <org>.visualstudio.com/<project>/_git/), OR TFVC reported a collection
 #             URL (org derived from it), OR `az devops configure -l` has defaults.
@@ -30,8 +31,9 @@ echo "today: $(date +%F)"
 gh_ok=0
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then gh_ok=1; fi
 
-# TFVC: prefer the PAT-injecting PowerShell wrapper; fall back to a bare TF.exe.
-# The wrapper has no PowerShell 7 dependency, so run it under whichever host exists:
+# TFVC: prefer a PowerShell wrapper around tf.exe at ~/.local/bin/tf.ps1 when the
+# user keeps one (optional; one that supplies a PAT, say); else a bare TF.exe.
+# Such a wrapper need not depend on PowerShell 7, so run it under whichever host exists:
 # pwsh (PowerShell 7) if installed, else Windows PowerShell 5.1 (powershell.exe).
 TF_WRAPPER="$HOME/.local/bin/tf.ps1"
 tf_mode="none"
@@ -87,7 +89,8 @@ for d in "/c/Program Files/Microsoft SDKs/Azure/CLI2/wbin" "/c/Program Files (x8
 done
 az_ok=0
 if command -v az >/dev/null 2>&1; then az_ok=1; fi
-# A TLS-inspecting antivirus needs a merged CA bundle for the Python-based az.
+# Optional: a TLS-inspecting antivirus needs a merged CA bundle for the Python-based
+# az. One saved as ~/.azure/ca-bundle.pem is used unless REQUESTS_CA_BUNDLE is set.
 if [ -z "${REQUESTS_CA_BUNDLE:-}" ] && [ -f "$HOME/.azure/ca-bundle.pem" ]; then
   REQUESTS_CA_BUNDLE=$(cygpath -m "$HOME/.azure/ca-bundle.pem" 2>/dev/null || echo "$HOME/.azure/ca-bundle.pem")
   export REQUESTS_CA_BUNDLE
@@ -123,7 +126,7 @@ boards_dump() {
         --query "[].[id, fields.\"System.WorkItemType\", fields.\"System.State\", fields.\"System.IterationPath\", fields.\"System.Tags\", fields.\"System.ChangedDate\", 'None', 'None', 'None', 'None', fields.\"System.Title\"]" -o tsv 2>&1); then
     echo "   (priority, severity and due dates could NOT be read: the query naming those fields was refused)"
   else
-    echo "   (az boards query failed; work items NOT read. Log in with: tfvc-pat.ps1 get | az devops login --organization $org)"
+    echo "   (az boards query failed; work items NOT read. Log in with: az devops login --organization $org, which asks for a PAT, or set AZURE_DEVOPS_EXT_PAT)"
     printf '%s\n' "$rows" | head -5 | sed 's/^/   /'
     return
   fi
@@ -245,7 +248,7 @@ for path in "${PATHS[@]}"; do
       echo "-- TFVC: no workspace mapping for this folder ($(printf '%s' "$wf" | head -1))"
     fi
   else
-    echo "-- TFVC: no tf found (need ~/.local/bin/tf.ps1 + pwsh or powershell, tf.exe on PATH, or a Visual Studio Team Explorer install); TFVC not checked"
+    echo "-- TFVC: no tf found (need tf.exe on PATH, a Visual Studio Team Explorer install, or a wrapper at ~/.local/bin/tf.ps1 + pwsh or powershell); TFVC not checked"
   fi
   [ "$is_git" -eq 0 ] && [ "$is_tfvc" -eq 0 ] && echo "-- not under git or TFVC"
 
