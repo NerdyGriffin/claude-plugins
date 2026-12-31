@@ -31,7 +31,7 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 
 ## Scenes
 
-The picture behind smoky-mountain-backdrop is one self-contained file in its own repository, [smoky-mountain-scene](https://github.com/NerdyGriffin/smoky-mountain-scene), for showing the same scene in other places, such as a [KDE Plasma wallpaper](https://github.com/NerdyGriffin/smoky-mountain-wallpaper). This repository carries it as a submodule, kept current by Dependabot. The pictures in the READMEs here are rendered there.
+The picture behind smoky-mountain-backdrop is one self-contained file in its own repository, [smoky-mountain-scene](https://github.com/NerdyGriffin/smoky-mountain-scene), for showing the same scene in other places, such as a [KDE Plasma wallpaper](https://github.com/NerdyGriffin/smoky-mountain-wallpaper). This repository carries a copy of it, kept current by a workflow that opens a pull request for each new version. The pictures in the READMEs here are rendered there.
 
 ## License
 

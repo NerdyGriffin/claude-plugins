@@ -1,0 +1,64 @@
+# The scene, copied into smoky-mountain-backdrop from its own repository: a pull request for each new
+# version tag (vX.Y.Z) there. The files are copies and not a submodule, because the app's marketplace
+# sync fetches no submodules. Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository's Actions settings.
+name: Scene update
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  SCENE: NerdyGriffin/smoky-mountain-scene
+  DIR: plugins/smoky-mountain-backdrop/hooks/scene
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the newest version tag
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          have=$(sed -n "s/^export const VERSION = '\(.*\)'$/\1/p" "$DIR/scene.mjs")
+          tag=$(git ls-remote --tags --refs "https://github.com/$SCENE" 'v*' \
+            | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          newest=$(printf '%s\n' "$have" "${tag#v}" | sort -V | tail -1)
+          echo "have $have, newest tag $tag"
+          # A pull request for the tag, open or closed, is the tag dealt with. A branch alone is not:
+          # it is left when the push worked and the pull request did not, and the next run takes it up.
+          if [ -n "$have" ] && [ -n "$tag" ] && [ "$have" != "${tag#v}" ] && [ "$newest" = "${tag#v}" ]; then
+            asked=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=all \
+              -f head="$GITHUB_REPOSITORY_OWNER:scene/$tag" --jq length)
+            if [ "$asked" = 0 ]; then
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Open a pull request with it
+        if: steps.find.outputs.tag
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git ls-remote --heads origin "scene/$TAG")" ]; then
+            for file in scene.mjs scene.d.mts; do
+              curl -fsSL "https://raw.githubusercontent.com/$SCENE/$TAG/$file" -o "$DIR/$file"
+            done
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git switch -c "scene/$TAG"
+            git add "$DIR"
+            git commit -m "Scene ${TAG#v}"
+            git push origin "scene/$TAG"
+          fi
+          gh pr create --head "scene/$TAG" --title "Scene ${TAG#v}" \
+            --body "The scene's files at [$TAG](https://github.com/$SCENE/releases/tag/$TAG), copied from [$SCENE](https://github.com/$SCENE)."
