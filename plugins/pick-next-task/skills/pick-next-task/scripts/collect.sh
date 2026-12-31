@@ -16,7 +16,10 @@
 #             it exists, run under pwsh or Windows PowerShell 5.1, whichever exists.
 #   Azure   - the Git origin is an Azure Repos URL (dev.azure.com/<org>/<project>/_git/
 #             or <org>.visualstudio.com/<project>/_git/), OR TFVC reported a collection
-#             URL (org derived from it), OR `az devops configure -l` has defaults.
+#             URL (org derived from it; project from the mapped server path). The
+#             `az devops configure -l` defaults only fill in what a TFVC folder's
+#             mapping did not give: they are machine-wide and say nothing about the
+#             folder, so a Git or plain folder is never given Boards because of them.
 #             Reading work items needs `az` with the azure-devops extension logged in.
 #
 # Usage: bash collect.sh [extra-repo-path ...]
@@ -168,12 +171,16 @@ boards_dump() {
     echo
   done <<< "$rows"
   [ "$n" -gt 40 ] && echo "   (descriptions shown for the 40 most recently changed of $n items)"
+  # az boards query returns the first 1000 work items of a result and says so only at
+  # info level, which --only-show-errors hides.
+  [ "$n" -ge 1000 ] && echo "   (az boards query stops at 1000 items; more may be open than the $n listed)"
   echo "-- Azure Boards items in an in-progress state (for the in-flight check):"
   local inprog
   if inprog=$(az boards query --wiql "SELECT [System.Id],[System.State],[System.Title] FROM WorkItems WHERE [System.TeamProject]='$project' AND [System.State] IN ('Active','Committed','In Progress','Approved','Doing')" \
     --organization "$org" --project "$project" --detect false --only-show-errors \
     --query "[].join(' | ', [to_string(id), fields.\"System.State\", fields.\"System.Title\"])" -o tsv 2>/dev/null); then
     printf '%s\n' "$inprog" | tr -d '\r' | sed 's/^/   #/' | grep '#.' || echo "   none"
+    [ "$(printf '%s\n' "$inprog" | grep -c .)" -ge 1000 ] && echo "   (az boards query stops at 1000 items; more may be in progress than listed)"
   else
     echo "   (az boards query failed; in-progress items NOT read)"
   fi
@@ -297,7 +304,8 @@ for path in "${PATHS[@]}"; do
   fi
 
   # ---------- Tracker: Azure DevOps Boards ----------
-  # org/project: derived from the remote or TFVC collection first, az defaults as fallback.
+  # org/project: derived from the remote or TFVC collection first. The az defaults are a
+  # fallback for a TFVC folder only (see the header), and for a project still unknown.
   if [ -z "$ado_org" ] && [ -n "$az_org" ] && [ "$is_tfvc" -eq 1 ]; then ado_org="$az_org"; fi
   if [ -n "$ado_org" ] && [ -z "$ado_project" ]; then
     if [ -n "$az_project" ] && { [ -z "$az_org" ] || [ "${ado_org%/}" = "${az_org%/}" ]; }; then
