@@ -1,6 +1,7 @@
 version: 2
 updates:
-  # The scene, a submodule in smoky-mountain-backdrop: a pull request for each new commit on its main.
+  # The scene, a submodule in smoky-mountain-backdrop: a pull request for each new version tag (vX.Y.Z)
+  # on its main, after the default cooldown. Untagged commits get none while the scene is on a tagged one.
   - package-ecosystem: gitsubmodule
     directory: /
     schedule:
