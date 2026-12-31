@@ -21,7 +21,13 @@ A skill that answers "what should I work on next?" with a decision, not a catalo
 /plugin install pick-next-task --marketplace NerdyGriffin/claude-plugins
 ```
 
-See the [repository README](../../README.md#install) for the shell and desktop app routes.
+From a shell:
+
+```
+claude plugin install pick-next-task --marketplace NerdyGriffin/claude-plugins
+```
+
+See the [repository README](../../README.md#install) for the desktop app route.
 
 ## Using it
 

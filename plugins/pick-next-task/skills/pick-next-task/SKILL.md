@@ -25,7 +25,7 @@ For each path the script detects what applies and prints only those sections:
 | Detected when | Prints |
 | --- | --- |
 | **Git**: `git rev-parse` succeeds | branch, `git status`, last 15 commits, unmerged local branches, stashes |
-| **GitHub**: origin is github.com and `gh` is authenticated | the count of open issues, then up to 300 of them with labels, milestone (and its due date), assignees, and bodies (a note says so when more are open), open PRs |
+| **GitHub**: origin is github.com and `gh` is authenticated | the count of open issues, then up to 300 of them, newest first, with labels, milestone (and its due date), assignees, and bodies (a note says so when more are open), open PRs |
 | **TFVC**: `tf workfold .` reports a mapping (uses a `~/.local/bin/tf.ps1` wrapper if the user keeps one, else `tf.exe`) | workspace + collection, pending changes, last 15 changesets, the user's shelvesets, the branch hierarchy at this server path |
 | **Azure DevOps Boards**: origin is an Azure Repos URL, or TFVC gave a collection URL, or `az devops configure -l` has defaults; needs `az` + `azure-devops` extension logged in | open work items (not Done/Closed/Removed/Completed/Resolved) with type, state, Priority, Severity, Due Date and Target Date where set, iteration, tags, Description, Repro Steps, Acceptance Criteria, links (Related items, "Fixed in Changeset"); plus a separate list of items in an in-progress state (Active/Committed/In Progress/Approved/Doing) |
 | always, printed last | contents of any `TODO.md` / `todo.txt` / `BACKLOG.md` up to three levels deep |

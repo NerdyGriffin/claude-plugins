@@ -147,13 +147,19 @@ boards_dump() {
     echo "   $title"
     if [ "$n" -le 40 ]; then
       # One JSON string per field; pretty JSON puts each on its own line with \n escaped,
-      # so embedded newlines survive and can be unescaped afterwards.
-      az boards work-item show --id "$id" --organization "$org" --detect false --only-show-errors \
-        --query "[join('', ['Description: ', fields.\"System.Description\" || '']), join('', ['Repro: ', (fields.\"Microsoft.VSTS.TCM.ReproSteps\" != \`null\` && fields.\"Microsoft.VSTS.TCM.ReproSteps\" == fields.\"System.Description\") && '(same as Description)' || fields.\"Microsoft.VSTS.TCM.ReproSteps\" || '']), join('', ['Acceptance: ', fields.\"Microsoft.VSTS.Common.AcceptanceCriteria\" || '']), join('', ['Links: ', join(', ', relations[].join(' ', [attributes.name, url])) || ''])]" -o json 2>/dev/null \
+      # so embedded newlines survive and can be unescaped afterwards. An escaped backslash
+      # is set aside first (as \x01), so that C:\\temp is not read as a tab.
+      # A work item with no links has no relations, and a link can lack a name: default
+      # both, since join() fails on null and the whole query, description included, with it.
+      local detail
+      detail=$(az boards work-item show --id "$id" --organization "$org" --detect false --only-show-errors \
+        --query "[join('', ['Description: ', fields.\"System.Description\" || '']), join('', ['Repro: ', (fields.\"Microsoft.VSTS.TCM.ReproSteps\" != \`null\` && fields.\"Microsoft.VSTS.TCM.ReproSteps\" == fields.\"System.Description\") && '(same as Description)' || fields.\"Microsoft.VSTS.TCM.ReproSteps\" || '']), join('', ['Acceptance: ', fields.\"Microsoft.VSTS.Common.AcceptanceCriteria\" || '']), join('', ['Links: ', join(', ', (relations || \`[]\`)[].join(' ', [attributes.name || rel, url]))])]" -o json 2>/dev/null) \
+        || { echo "   (details of #$id could NOT be read: az boards work-item show failed)"; echo; continue; }
+      printf '%s\n' "$detail" \
         | tr -d '\r' \
         | sed -nE 's/^  "(.*)",?$/\1/p' \
         | grep -vE '^(Description|Repro|Acceptance|Links): *$' \
-        | sed -E 's/\\n/\n/g; s/\\t/  /g; s/\\"/"/g; s/\\\\/\\/g' \
+        | sed -E 's/\\\\/\x01/g; s/\\n/\n/g; s/\\t/  /g; s/\\"/"/g; s/\x01/\\/g' \
         | strip_html \
         | sed -E 's#https?://[^ ]*/_apis/wit/workItems/([0-9]+)#work item \1#g; s#vstfs:///VersionControl/Changeset/([0-9]+)#changeset \1#g' \
         | grep -v '^[[:space:]]*$' \
@@ -163,10 +169,14 @@ boards_dump() {
   done <<< "$rows"
   [ "$n" -gt 40 ] && echo "   (descriptions shown for the 40 most recently changed of $n items)"
   echo "-- Azure Boards items in an in-progress state (for the in-flight check):"
-  az boards query --wiql "SELECT [System.Id],[System.State],[System.Title] FROM WorkItems WHERE [System.TeamProject]='$project' AND [System.State] IN ('Active','Committed','In Progress','Approved','Doing')" \
+  local inprog
+  if inprog=$(az boards query --wiql "SELECT [System.Id],[System.State],[System.Title] FROM WorkItems WHERE [System.TeamProject]='$project' AND [System.State] IN ('Active','Committed','In Progress','Approved','Doing')" \
     --organization "$org" --project "$project" --detect false --only-show-errors \
-    --query "[].join(' | ', [to_string(id), fields.\"System.State\", fields.\"System.Title\"])" -o tsv 2>/dev/null \
-    | tr -d '\r' | sed 's/^/   #/' | grep . || echo "   none"
+    --query "[].join(' | ', [to_string(id), fields.\"System.State\", fields.\"System.Title\"])" -o tsv 2>/dev/null); then
+    printf '%s\n' "$inprog" | tr -d '\r' | sed 's/^/   #/' | grep '#.' || echo "   none"
+  else
+    echo "   (az boards query failed; in-progress items NOT read)"
+  fi
 }
 
 for path in "${PATHS[@]}"; do
@@ -207,6 +217,8 @@ for path in "${PATHS[@]}"; do
       [ -z "$m" ] && m=$(printf '%s' "$url" | sed -nE 's#https?://([^./@]+)\.visualstudio\.com/(DefaultCollection/)?([^/]+)/_git/.*#\1 \3#p')
       if [ -n "$m" ]; then
         ado_org="https://dev.azure.com/${m%% *}"; ado_project="${m#* }"
+        # The URL spells a space in a project name as %20; Boards wants the name itself.
+        ado_project=$(printf '%b' "${ado_project//%/\\x}")
         echo "-- origin is Azure Repos: $ado_org project $ado_project"
       fi
     fi
@@ -244,6 +256,11 @@ for path in "${PATHS[@]}"; do
         o=$(printf '%s' "$coll" | sed -nE 's#https?://([^./]+)\.visualstudio\.com/?.*#\1#p; s#https?://dev\.azure\.com/([^/]+)/?.*#\1#p')
         [ -n "$o" ] && ado_org="https://dev.azure.com/$o"
       fi
+      # The first folder of a TFVC server path ($/Project/...) is the team project. Take
+      # it from there, so that an az default project is not read for a folder of another.
+      if [ -z "$ado_project" ] && [ -n "$here" ]; then
+        tp="${here#\$/}"; ado_project="${tp%%/*}"
+      fi
     else
       echo "-- TFVC: no workspace mapping for this folder ($(printf '%s' "$wf" | head -1))"
     fi
@@ -257,9 +274,11 @@ for path in "${PATHS[@]}"; do
     if [ "$gh_ok" -eq 1 ]; then
       # Count first, so that a truncated list is never mistaken for the whole backlog.
       n_issues=$(gh issue list --repo "$gh_slug" --state open --limit 1001 --json number --jq length 2>/dev/null || echo "?")
+      # The count stops at 1001, so that many means "more than 1000", not 1001.
+      if [ "$n_issues" != "?" ] && [ "$n_issues" -gt 1000 ]; then n_issues="more than 1000"; fi
       echo "-- open issues on $gh_slug ($n_issues open):"
-      if [ "$n_issues" != "?" ] && [ "$n_issues" -gt 300 ]; then
-        echo "   (only the 300 most recently updated are listed below; $n_issues are open)"
+      if [ "$n_issues" = "more than 1000" ] || { [ "$n_issues" != "?" ] && [ "$n_issues" -gt 300 ]; }; then
+        echo "   (only the 300 most recently created are listed below; $n_issues are open)"
       fi
       gh issue list --repo "$gh_slug" --state open --limit 300 \
         --json number,title,labels,updatedAt,body,milestone,assignees \
@@ -298,10 +317,13 @@ for path in "${PATHS[@]}"; do
   # ---------- TODO files (last: the lowest-priority source) ----------
   # A tracker is the backlog of record when one exists. A TODO file is read
   # last, so that its items rank below the tracker items printed above.
-  mapfile -t todos < <(find "$path" -maxdepth 3 -type f \
+  todo_list=$(find "$path" -maxdepth 3 -type f \
     \( -iname 'todo.md' -o -iname 'todo.txt' -o -iname 'backlog.md' \) \
     -not -path '*/.git/*' -not -path '*/$tf/*' -not -path '*/node_modules/*' \
-    -not -path '*/bin/*' -not -path '*/obj/*' -not -path '*/packages/*' 2>/dev/null)
+    -not -path '*/bin/*' -not -path '*/obj/*' -not -path '*/packages/*' 2>/dev/null) \
+    || echo "-- TODO files: the search could NOT read every folder; the list below may be incomplete"
+  todos=()
+  [ -n "$todo_list" ] && mapfile -t todos <<< "$todo_list"
   if [ "${#todos[@]}" -eq 0 ]; then
     echo "-- TODO files (lowest-priority source): none found"
   else
