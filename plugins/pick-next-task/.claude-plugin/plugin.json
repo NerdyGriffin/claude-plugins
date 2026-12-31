@@ -1,0 +1,10 @@
+{
+  "name": "pick-next-task",
+  "description": "Reads the project's open issues, pull requests or work items, its working state and any TODO file, then recommends exactly one item to work on next, with the reasoning and a first step. Detects GitHub, Azure DevOps Boards, Git and TFVC.",
+  "author": {
+    "name": "NerdyGriffin",
+    "url": "https://github.com/NerdyGriffin"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/NerdyGriffin/claude-plugins"
+}
